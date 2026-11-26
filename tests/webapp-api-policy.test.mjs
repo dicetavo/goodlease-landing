@@ -25,6 +25,9 @@ test('the proxy accepts every implemented web-client route with its exact method
   assert.equal(matchWebAppApiRule('analytics/revoke', 'POST')?.requiresBearer, undefined);
   assert.equal(matchWebAppApiRule('analytics/revoke', 'POST')?.requestBody, 'empty');
   assert.equal(matchWebAppApiRule('analytics/context', 'GET'), undefined);
+  assert.equal(matchWebAppApiRule('analytics/declared-source', 'POST')?.requiresBearer, true);
+  assert.equal(matchWebAppApiRule('analytics/declared-source', 'POST')?.requestBody, 'json');
+  assert.equal(matchWebAppApiRule('analytics/declared-source', 'GET'), undefined);
   assert.equal(matchWebAppApiRule('leases', 'GET')?.publicPayload, 'lease-list');
   assert.equal(matchWebAppApiRule('leases/42', 'GET')?.publicPayload, 'lease');
   assert.equal(matchWebAppApiRule('leases/client/7', 'GET')?.publicPayload, 'lease-list');

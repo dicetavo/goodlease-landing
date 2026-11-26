@@ -251,7 +251,7 @@ const gaEvent = (app, name = 'app_store_click') => app.win.dataLayer.find(e => e
 const storedChoice = app => app.writes.findLast(w => w.key === 'goodlease:consent:v1').value;
 const loadGtm = app => { app.win.goodleaseGtm.loadAnalytics(); app.win.goodleaseGtm.loadMarketing(); app.win.goodleaseGtm.flush(); };
 
-test('UTM et IDs consentis traversent les pages internes sans modifier les liens stores ni prolonger le TTL', () => {
+test('UTM et IDs consentis traversent les pages internes jusqu’au lien Google Play, sans click ID ni prolonger le TTL', () => {
   const entry = browser(gtmOptions, undefined, { href: campaignUrl });
   assert.equal(entry.session.size, 0); entry.save(true, true);
   const initial = JSON.parse(entry.session.get(ATTRIBUTION_KEYS.marketing));
@@ -261,7 +261,9 @@ test('UTM et IDs consentis traversent les pages internes sans modifier les liens
     const page = browser(gtmOptions, storedChoice(entry), { href: `https://goodlease.fr${path}`, referrer: '', session: entry.session, now: entry.now + 600000 });
     loadGtm(page);
     const href = 'https://play.google.com/store/apps/details?id=com.goodlease.app';
-    assert.equal(page.storeClick(href).href, href); page.win.goodleaseGtm.flush();
+    const link = page.storeClick(href); page.win.goodleaseGtm.flush();
+    assert.equal(new URL(link.href).searchParams.get('referrer'), 'utm_source=google&utm_medium=cpc&utm_campaign=gl_launch&utm_id=gl_oct');
+    assert.ok(!link.href.includes('Ads123') && !link.href.includes('Meta123'));
     const event = gaEvent(page); const url = new URL(event.page_location);
     assert.equal(url.pathname, path); assert.equal(url.searchParams.get('utm_campaign'), 'gl_launch'); assert.equal(url.searchParams.get('gclid'), 'Ads123');
     assert.equal(event.page_referrer, ''); assert.equal(event.platform, 'web'); assert.equal(event.destination_platform, 'android');
@@ -350,4 +352,18 @@ test('sessionStorage inaccessible : mémoire locale, URL figées et expiration f
   assert.doesNotThrow(() => app.advance(ATTRIBUTION_TTL));
   app.api.trackEvent('search'); app.win.goodleaseGtm.flush();
   assert.equal(new URL(gaEvent(app, 'search').page_location).searchParams.size, 0);
+});
+
+test('Google Play : la campagne ne suit le lien qu’avec l’accord statistique et pendant 30 minutes', () => {
+  const play = 'https://play.google.com/store/apps/details?id=com.goodlease.app';
+  const apple = 'https://apps.apple.com/fr/app/good-lease-location-mat%C3%A9riel/id6758953661';
+  const advertisingOnly = browser(options, undefined, { href: campaignUrl }); advertisingOnly.save(false, true);
+  assert.equal(advertisingOnly.storeClick(play).href, play);
+  const app = browser(options, undefined, { href: campaignUrl }); app.save(true, false);
+  assert.equal(app.storeClick(apple).href, apple);
+  assert.equal(new URL(app.storeClick(play).href).searchParams.get('referrer'), 'utm_source=google&utm_medium=cpc&utm_campaign=gl_launch&utm_id=gl_oct');
+  app.advance(ATTRIBUTION_TTL + 1);
+  assert.equal(app.storeClick(play).href, play);
+  const refused = browser(options, undefined, { href: campaignUrl }); refused.save(false, false);
+  assert.equal(refused.storeClick(play).href, play);
 });

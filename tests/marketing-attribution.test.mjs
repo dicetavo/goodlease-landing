@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ATTRIBUTION_KEYS, ATTRIBUTION_TTL, createMarketingAttribution } from '../src/scripts/marketing-attribution.ts';
+import { ATTRIBUTION_KEYS, ATTRIBUTION_TTL, createMarketingAttribution, playStoreUrlWithCampaign } from '../src/scripts/marketing-attribution.ts';
 
 const first = 'https://goodlease.fr/?utm_source=google&utm_medium=cpc&utm_campaign=gl_first&utm_id=gl_one&gclid=Ads123';
 function fixture() {
@@ -44,4 +44,16 @@ test('seuls les cinq IDs marketing actuels survivent, jamais dans la partie stat
   assert.equal(marketing.ttclid, undefined); assert.equal(marketing.msclkid, undefined);
   const analytics = JSON.parse(app.values.get(ATTRIBUTION_KEYS.analytics)).data;
   assert.deepEqual(Object.keys(analytics), ['source', 'medium', 'campaign', 'id']);
+});
+
+test('lien Google Play : seuls les codes UTM validés passent dans referrer, jamais un click ID', () => {
+  const play = 'https://play.google.com/store/apps/details?id=com.goodlease.app';
+  const linked = playStoreUrlWithCampaign(play, 'https://goodlease.fr/app/?utm_source=instagram&utm_medium=organic_social&utm_campaign=bio&gclid=Ads123&email=private@example.invalid');
+  assert.equal(new URL(linked).searchParams.get('referrer'), 'utm_source=instagram&utm_medium=organic_social&utm_campaign=bio');
+  assert.equal(new URL(linked).searchParams.get('id'), 'com.goodlease.app');
+  assert.ok(!linked.includes('Ads123') && !linked.includes('private'));
+  assert.equal(playStoreUrlWithCampaign(play, 'https://goodlease.fr/?utm_medium=cpc&utm_campaign=sans_source'), play);
+  assert.equal(playStoreUrlWithCampaign(play, 'https://goodlease.fr/?utm_source=snapchat'), play);
+  const other = 'https://play.google.com/store/apps/details?id=com.example.other';
+  assert.equal(playStoreUrlWithCampaign(other, 'https://goodlease.fr/?utm_source=google'), other);
 });

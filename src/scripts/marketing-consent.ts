@@ -1,6 +1,6 @@
 import { updateWebAnalyticsConsent, webAnalyticsEnvironment } from './web-analytics-context.ts';
 import { updateWebMarketingConsent } from './web-marketing-context.ts';
-import { createMarketingAttribution, measurementUrl, type AttributionPage } from './marketing-attribution.ts';
+import { createMarketingAttribution, measurementUrl, playStoreUrlWithCampaign, type AttributionPage } from './marketing-attribution.ts';
 export { measurementUrl };
 export type ConsentPreferences = { analytics: boolean; marketing: boolean; savedAt: number; version: string };
 export type MarketingOptions = { gtmId: string; ga4Id: string; metaPixelId: string; consentVersion: string };
@@ -350,6 +350,10 @@ export function initMarketingConsent() {
     try {
       const url = new URL(link.href);
       const platform = url.hostname === 'apps.apple.com' ? 'ios' : url.hostname === 'play.google.com' ? 'android' : '';
+      // With statistics consent, the campaign of the last 30 minutes follows the visitor to Google Play.
+      if (platform === 'android' && preferences?.analytics) {
+        link.href = playStoreUrlWithCampaign(link.href, attribution.snapshot(location.href, '').page_location);
+      }
       if (platform) trackEvent('app_store_click', { destination_platform: platform });
     } catch { /* Other link schemes are irrelevant. */ }
   });
