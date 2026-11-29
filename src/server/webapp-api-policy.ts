@@ -193,6 +193,9 @@ export function matchWebAppApiRule(rawPath: string, rawMethod: string): WebAppAp
   if (method === 'POST' && ['analytics/context', 'marketing/context'].includes(path)) {
     return { path, method: 'POST', requiresBearer: true, requestBody: 'empty' };
   }
+  if (method === 'POST' && path === 'analytics/declared-source') {
+    return { path, method: 'POST', requiresBearer: true, requestBody: 'json' };
+  }
   if (method === 'POST' && ['analytics/revoke', 'marketing/revoke'].includes(path)) {
     return { path, method: 'POST', requestBody: 'empty' };
   }

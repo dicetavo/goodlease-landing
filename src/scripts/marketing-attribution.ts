@@ -42,6 +42,26 @@ export function measurementUrl(raw: string, advertising = false) {
   return urlWithParameters(raw, parameters(raw, advertising));
 }
 
+/**
+ * Google Play link of the app carrying the campaign codes of the consented page in its referrer
+ * parameter, which the Android app reads at first launch after its own statistics consent.
+ * Only validated UTM codes travel, never a click ID; without a campaign source the link is unchanged.
+ */
+export function playStoreUrlWithCampaign(storeUrl: string, campaignPage: string) {
+  try {
+    const url = new URL(storeUrl);
+    if (url.hostname !== 'play.google.com' || url.pathname !== '/store/apps/details' || url.searchParams.get('id') !== 'com.goodlease.app') return storeUrl;
+    const campaign = webCampaign(campaignPage);
+    if (!campaign.source) return storeUrl;
+    const referrer = new URL('https://goodlease.invalid/');
+    for (const [field, key] of [['source', 'utm_source'], ['medium', 'utm_medium'], ['name', 'utm_campaign'], ['id', 'utm_id']]) {
+      if (campaign[field]) referrer.searchParams.set(key, campaign[field]);
+    }
+    url.searchParams.set('referrer', referrer.search.slice(1));
+    return url.href;
+  } catch { return storeUrl; }
+}
+
 function filteredUrl(raw: string, campaigns: boolean, advertising: boolean) {
   const data = parameters(raw, advertising);
   if (!campaigns) for (const key of Object.keys(campaignKeys)) delete data[key];

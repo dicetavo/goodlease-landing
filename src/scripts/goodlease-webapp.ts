@@ -4,6 +4,7 @@ import { webMarketingHeaders } from './web-marketing-context.ts';
 import { catalogueImageUrl } from '../server/catalogue-image.ts';
 import { listingCategoryById, listingCategoryNames, listingCategoryIncludes, rootListingCategoryId } from '../category-labels.ts';
 import { normalizeListingCity } from '../listing-location.ts';
+import { declaredSourceCode, type DeclaredSource } from '../declared-sources.ts';
 
 type JsonRecord = Record<string, unknown>;
 
@@ -154,6 +155,7 @@ export function mountGoodLeaseWebApp() {
   let activeChat: Chat | null = null;
   let accountLoading: Promise<void> | null = null;
   let pendingRegistrationEmail = '';
+  let pendingDeclaredSource: DeclaredSource | undefined;
   let geo: { latitude: number; longitude: number } | null = null;
   let activeProfileListings: Listing[] = [];
   const favorites = new Set<string>(JSON.parse(localStorage.getItem('goodlease:favorites') || '[]'));
@@ -985,8 +987,9 @@ export function mountGoodLeaseWebApp() {
     const error = $<HTMLElement>('#register-error')!;
     submit.disabled = true; submit.textContent = 'Envoi…'; error.hidden = true;
     try {
-      const values = Object.fromEntries(new FormData(form));
+      const { declaredSource, ...values } = Object.fromEntries(new FormData(form));
       pendingRegistrationEmail = String(values.email || '').trim();
+      pendingDeclaredSource = declaredSourceCode(declaredSource);
       await api('auth/register/request', { method: 'POST', body: JSON.stringify(values) }, false);
       $<HTMLElement>('#verify-email')!.textContent = pendingRegistrationEmail;
       $<HTMLDialogElement>('#register-dialog')!.close(); openDialog('#verify-dialog');
@@ -1007,6 +1010,7 @@ export function mountGoodLeaseWebApp() {
       if (!isRecord(result) || typeof result.token !== 'string') throw new Error('Réponse d’activation invalide.');
       session = result as Session; saveSession(); updateAuth();
       trackEvent('sign_up', { method: 'email' });
+      sendDeclaredSource(pendingDeclaredSource); pendingDeclaredSource = undefined;
       $<HTMLDialogElement>('#verify-dialog')!.close(); toast('Votre compte est activé'); await loadAccountData(true);
     } catch (caught) {
       error.textContent = caught instanceof Error ? caught.message : 'Code invalide ou expiré.'; error.hidden = false;
@@ -1018,18 +1022,27 @@ export function mountGoodLeaseWebApp() {
     const form = event.currentTarget as HTMLFormElement;
     const submit = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
     const error = $<HTMLElement>('#social-profile-error')!;
-    const username = String(new FormData(form).get('username') || '').trim();
+    const fields = new FormData(form);
+    const username = String(fields.get('username') || '').trim();
+    const declaredSource = declaredSourceCode(fields.get('declaredSource'));
     submit.disabled = true; submit.textContent = 'Enregistrement…'; error.hidden = true;
     try {
       const result = await api('auth/complete-profile', { method: 'POST', body: JSON.stringify({ username }) });
       session.username = isRecord(result) && typeof result.username === 'string' ? result.username : username;
       session.needsUsername = false; saveSession(); updateAuth();
+      sendDeclaredSource(declaredSource);
       $<HTMLDialogElement>('#social-profile-dialog')!.close(); toast('Connexion Google réussie'); await loadAccountData(true);
     } catch (caught) {
       error.textContent = caught instanceof Error ? caught.message : 'Ce nom d’utilisateur ne peut pas être utilisé.';
       error.hidden = false;
     } finally { submit.disabled = false; submit.textContent = 'Terminer mon inscription'; }
   });
+
+  /** Réponse facultative à « Comment avez-vous connu GoodLease ? » : un échec ne gêne jamais l'inscription. */
+  function sendDeclaredSource(source: DeclaredSource | undefined) {
+    if (!source) return;
+    void rawApi('analytics/declared-source', { method: 'POST', body: JSON.stringify({ source }) }).catch(() => {});
+  }
 
   $<HTMLFormElement>('#message-form')!.addEventListener('submit', async (event) => {
     event.preventDefault();
