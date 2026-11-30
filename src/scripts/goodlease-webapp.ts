@@ -1405,5 +1405,6 @@ export function mountGoodLeaseWebApp() {
 
   const initialRoute = location.hash.slice(1);
   if (initialRoute && $(`[data-view="${CSS.escape(initialRoute)}"]`)) navigate(initialRoute);
+  if (new URLSearchParams(location.search).get('inscription') === '1' && !token()) { $<HTMLDialogElement>('#auth-dialog')?.close(); openDialog('#register-dialog'); }
   void initialize();
 }
