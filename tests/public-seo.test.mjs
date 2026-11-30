@@ -199,8 +199,10 @@ test('SEO public : HTML serveur, catalogue, sitemap et confidentialité', async 
       }
     });
     await t.test('les liens locaux et annonces sont présents dans le HTML initial de l’accueil', async () => {
+      calls = [];
       const { response, html } = await get('/');
       assert.equal(response.status, 200);
+      assert.ok(calls.some((call) => call.includes('/api/leases?') && call.includes('sort=recommended')), `Accueil doit demander sort=recommended, reçu: ${calls.join(', ')}`);
       assert.ok(html.includes(`href="${leaseSeoPath}"`));
       assert.doesNotMatch(html, /href="[^"]+-43"|Chargement des annonces/);
       const listingContainer = elements(parse(html)).find((node) => attr(node, 'id') === 'landing-live-listings');

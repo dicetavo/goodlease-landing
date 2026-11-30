@@ -1234,14 +1234,14 @@ export function mountGoodLeaseWebApp() {
   async function searchCatalog(categoryId?: number) {
     const form = $<HTMLFormElement>('#search-form')!;
     const values = Object.fromEntries(new FormData(form));
-    const params = new URLSearchParams({ size: '48' });
+    const params = new URLSearchParams({ size: '48', sort: 'recommended' });
     const search = String(values.search || '').trim();
     const city = String(values.city || '').trim().toLocaleLowerCase('fr');
     if (search) params.set('search', search);
     if (categoryId) params.set('categoryId', String(categoryId));
     if (values.from) params.set('availableFrom', new Date(`${values.from}T00:00:00`).toISOString());
     if (values.to) params.set('availableTo', new Date(`${values.to}T23:59:59`).toISOString());
-    if (geo) { params.set('latitude', String(geo.latitude)); params.set('longitude', String(geo.longitude)); params.set('radiusKm', '50'); params.set('sort', 'distance'); }
+    if (geo) { params.set('latitude', String(geo.latitude)); params.set('longitude', String(geo.longitude)); params.set('radiusKm', '50'); }
     const cacheKey = params.toString();
     const requestId = ++catalogRequestId;
     const unfilteredRequest = !search && !city && !values.from && !values.to && !geo;

@@ -173,7 +173,7 @@ export async function renderCatalogueHome(context: PublicPageContext) {
   if (!shell.ok) return shell;
   let cards: string; let links = ''; let failed = false;
   try {
-    const leases = await fetchCatalogue(apiBase);
+    const leases = await fetchCatalogue(apiBase, undefined, 'recommended');
     cards = listingCards(leases.slice(0, 8), apiBase); links = locationLinks(leases);
   } catch { cards = unavailableCatalogue(); failed = true; }
   const headers = new Headers(shell.headers);

@@ -155,14 +155,15 @@ export const apiBaseUrl = (env: { GOODLEASE_API_BASE_URL?: string }) =>
   (env.GOODLEASE_API_BASE_URL || DEFAULT_API).replace(/\/+$/, '');
 
 /** Only allowlisted public data can enter rendered HTML. */
-export async function fetchCatalogue(apiBase: string, limit?: number): Promise<PublicLease[]> {
+export async function fetchCatalogue(apiBase: string, limit?: number, sort?: string): Promise<PublicLease[]> {
   const leases = new Map<string, PublicLease>();
   const size = 100;
   let fetched = 0;
   const seenIds = new Set<string>();
+  const sortQuery = sort ? `&sort=${encodeURIComponent(sort)}` : '';
   // Bound upstream work. Never pretend a truncated catalogue is complete.
   for (let page = 0; page < 40; page++) {
-    const response = await fetch(`${apiBase}/api/leases?page=${page}&size=${size}`, {
+    const response = await fetch(`${apiBase}/api/leases?page=${page}&size=${size}${sortQuery}`, {
       headers: { Accept: 'application/json', 'X-GoodLease-Client': 'web-public-catalogue' },
       redirect: 'manual', signal: AbortSignal.timeout(20_000),
     });
