@@ -267,7 +267,9 @@ export function mountGoodLeaseWebApp() {
     if (!result.response.ok) {
       if (result.response.status === 401) clearSession(false);
       const body = result.body;
-      const message = isRecord(body) ? body.error || body.message : body;
+      // Les erreurs codées du backend portent le code dans `error` et le texte lisible dans `message`.
+      const codedError = isRecord(body) && typeof body.error === 'string' && /^[A-Z_]+(:|$)/.test(body.error);
+      const message = isRecord(body) ? (codedError ? body.message || body.error : body.error || body.message) : body;
       throw new Error(typeof message === 'string' && message ? message : 'Une erreur est survenue.');
     }
     return result.body;
