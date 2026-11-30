@@ -18,9 +18,13 @@ export function listingCards(leases: PublicLease[], apiBase: string) {
     if (!id) return '';
     const name = nameOf(lease);
     const rating = leaseRating(lease);
+    const sponsored = lease.sponsored === true;
     return `<article class="overflow-hidden rounded-card border border-line bg-surface shadow-soft">
       <a href="${leasePath(lease)}" class="block h-full text-ink">
-        <img src="${esc(coverPhoto(lease, apiBase))}" alt="${esc(name)}" width="640" height="480" loading="${index < 4 ? 'eager' : 'lazy'}" class="aspect-[4/3] w-full object-cover bg-canvas" />
+        <div class="relative">
+          <img src="${esc(coverPhoto(lease, apiBase))}" alt="${esc(name)}" width="640" height="480" loading="${index < 4 ? 'eager' : 'lazy'}" class="aspect-[4/3] w-full object-cover bg-canvas" />
+          ${sponsored ? '<span class="absolute left-3 top-3 rounded-full bg-surface/95 px-2.5 py-1 text-[11px] font-semibold text-primary shadow-soft">Sponsorisé</span>' : ''}
+        </div>
         <div class="p-5"><p class="text-xs text-muted">${esc(categoryFor(lease)?.name || 'Matériel')}</p>
           <h3 class="mt-2 text-base font-semibold break-words">${esc(name)}</h3>
           <p class="mt-2 text-sm text-muted">${esc(cityName(lease) || 'Ville non précisée')}</p>
