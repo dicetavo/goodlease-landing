@@ -1321,7 +1321,8 @@ export function mountGoodLeaseWebApp() {
   async function searchCatalog(categoryId?: number) {
     const form = $<HTMLFormElement>('#search-form')!;
     const values = Object.fromEntries(new FormData(form));
-    const params = new URLSearchParams({ size: '48', sort: 'recommended' });
+    // Les cartes affichent la mention « Sponsorisé » : le catalogue accepte les places sponsorisées.
+    const params = new URLSearchParams({ size: '48', sort: 'recommended', sponsoredSlots: 'true' });
     const search = String(values.search || '').trim();
     const city = String(values.city || '').trim().toLocaleLowerCase('fr');
     if (search) params.set('search', search);

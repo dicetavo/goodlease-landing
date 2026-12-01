@@ -160,7 +160,9 @@ export async function fetchCatalogue(apiBase: string, limit?: number, sort?: str
   const size = 100;
   let fetched = 0;
   const seenIds = new Set<string>();
-  const sortQuery = sort ? `&sort=${encodeURIComponent(sort)}` : '';
+  // Les cartes publiques affichent la mention « Sponsorisé » (catalogue-html.ts) : le catalogue
+  // accepte donc les annonces boostées sur les places sponsorisées du tri recommandé.
+  const sortQuery = sort ? `&sort=${encodeURIComponent(sort)}&sponsoredSlots=true` : '';
   // Bound upstream work. Never pretend a truncated catalogue is complete.
   for (let page = 0; page < 40; page++) {
     const response = await fetch(`${apiBase}/api/leases?page=${page}&size=${size}${sortQuery}`, {

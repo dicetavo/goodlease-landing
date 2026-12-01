@@ -203,7 +203,7 @@ test('SEO public : HTML serveur, catalogue, sitemap et confidentialité', async 
       calls = [];
       const { response, html } = await get('/');
       assert.equal(response.status, 200);
-      assert.ok(calls.some((call) => call.includes('/api/leases?') && call.includes('sort=recommended')), `Accueil doit demander sort=recommended, reçu: ${calls.join(', ')}`);
+      assert.ok(calls.some((call) => call.includes('/api/leases?') && call.includes('sort=recommended') && call.includes('sponsoredSlots=true')), `Accueil doit demander sort=recommended avec sponsoredSlots=true, reçu: ${calls.join(', ')}`);
       assert.ok(html.includes(`href="${leaseSeoPath}"`));
       assert.match(html, /Sponsorisé/);
       assert.doesNotMatch(html, /href="[^"]+-43"|Chargement des annonces/);
