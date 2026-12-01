@@ -31,6 +31,8 @@ const patterns = {
   assistantConversation: new RegExp(`^assistant/conversations/${POSITIVE_ID}$`),
   assistantMessages: new RegExp(`^assistant/conversations/${POSITIVE_ID}/messages$`),
   assistantAction: new RegExp(`^assistant/conversations/${POSITIVE_ID}/actions/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`, 'i'),
+  leaseBoosts: new RegExp(`^leases/${POSITIVE_ID}/boosts$`),
+  leaseBoostCheckout: new RegExp(`^leases/${POSITIVE_ID}/boosts/checkout$`),
 };
 
 const isRecord = (value: unknown): value is JsonRecord =>
@@ -78,6 +80,7 @@ const sanitizeLease = (value: unknown): JsonRecord | undefined => {
     'updatedAt',
     'lastModifiedAt',
     'likeCount',
+    'sponsored',
   ]) {
     copyPrimitive(value, lease, key);
   }
@@ -167,6 +170,18 @@ export function matchWebAppApiRule(rawPath: string, rawMethod: string): WebAppAp
 
   if (method === 'GET' && path === 'leases') {
     return { path, method: 'GET', publicPayload: 'lease-list' };
+  }
+  if (method === 'GET' && path === 'boosts/packs') {
+    return { path, method: 'GET' };
+  }
+  if (method === 'GET' && patterns.leaseBoosts.test(path)) {
+    return { path, method: 'GET', requiresBearer: true };
+  }
+  if (method === 'POST' && patterns.leaseBoostCheckout.test(path)) {
+    return { path, method: 'POST', requiresBearer: true, requestBody: 'json' };
+  }
+  if (method === 'GET' && path === 'client/me/boosts') {
+    return { path, method: 'GET', requiresBearer: true };
   }
   if (method === 'GET' && patterns.lease.test(path)) {
     return { path, method: 'GET', publicPayload: 'lease' };

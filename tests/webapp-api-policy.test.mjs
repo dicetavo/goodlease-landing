@@ -30,6 +30,11 @@ test('the proxy accepts every implemented web-client route with its exact method
   assert.equal(matchWebAppApiRule('analytics/declared-source', 'GET'), undefined);
   assert.equal(matchWebAppApiRule('leases', 'GET')?.publicPayload, 'lease-list');
   assert.equal(matchWebAppApiRule('leases/42', 'GET')?.publicPayload, 'lease');
+  assert.equal(matchWebAppApiRule('boosts/packs', 'GET')?.requiresBearer, undefined);
+  assert.equal(matchWebAppApiRule('leases/42/boosts', 'GET')?.requiresBearer, true);
+  assert.equal(matchWebAppApiRule('leases/42/boosts/checkout', 'POST')?.requiresBearer, true);
+  assert.equal(matchWebAppApiRule('leases/42/boosts/checkout', 'POST')?.requestBody, 'json');
+  assert.equal(matchWebAppApiRule('client/me/boosts', 'GET')?.requiresBearer, true);
   assert.equal(matchWebAppApiRule('leases/client/7', 'GET')?.publicPayload, 'lease-list');
   assert.deepEqual(matchWebAppApiRule('account/leases/7', 'GET'), {
     path: 'account/leases/7',

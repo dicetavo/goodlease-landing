@@ -27,6 +27,7 @@ const privateValues = ['private@example.invalid', 'PRIVATE-STREET-123', 'PRIVATE
 const lease = {
   id: 42, title: 'Enceinte <script>alert(1)</script>', description: 'Première ligne\nSon clair & puissant </script><script>alert(2)</script>" onmouseover="alert(3) &lt;em&gt;',
   priceByPeriod: 12.5, periodType: 'WEEKLY', categoryId: 1, available: true,
+  sponsored: true,
   averageRating: 4.5, reviewCount: 3, updatedAt: '2026-10-01T12:00:00Z',
   photoUrls: ['javascript:alert(1)', 'https://SECRET-PHOTO:PRIVATE@images.example.invalid/hidden.jpg', 'https://images.example.invalid/enceinte.jpg'],
   address: { city: 'Lille', country: 'France', street: privateValues[1], latitude: privateValues[3], longitude: privateValues[4] },
@@ -202,8 +203,9 @@ test('SEO public : HTML serveur, catalogue, sitemap et confidentialité', async 
       calls = [];
       const { response, html } = await get('/');
       assert.equal(response.status, 200);
-      assert.ok(calls.some((call) => call.includes('/api/leases?') && call.includes('sort=recommended')), `Accueil doit demander sort=recommended, reçu: ${calls.join(', ')}`);
+      assert.ok(calls.some((call) => call.includes('/api/leases?') && call.includes('sort=recommended') && call.includes('sponsoredSlots=true')), `Accueil doit demander sort=recommended avec sponsoredSlots=true, reçu: ${calls.join(', ')}`);
       assert.ok(html.includes(`href="${leaseSeoPath}"`));
+      assert.match(html, /Sponsorisé/);
       assert.doesNotMatch(html, /href="[^"]+-43"|Chargement des annonces/);
       const listingContainer = elements(parse(html)).find((node) => attr(node, 'id') === 'landing-live-listings');
       assert.ok(listingContainer);

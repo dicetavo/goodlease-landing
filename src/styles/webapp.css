@@ -108,6 +108,12 @@
   .favorite-button.is-liked { color: #ff472e; }
   .verified-pill { @apply absolute bottom-3 left-3 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold text-primary shadow-soft; }
   .verified-pill.static { position: static; @apply inline-flex; }
+  .sponsored-pill { @apply absolute left-3 top-3 z-[2] rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold text-primary shadow-soft backdrop-blur; }
+  .boost-packs-list { @apply mt-4 flex flex-col gap-3; }
+  .boost-pack-option { @apply flex w-full items-center justify-between gap-3 rounded-xl border border-line bg-surface p-4 text-left transition hover:border-primary hover:bg-primary-50/40; }
+  .boost-pack-option strong { @apply block text-sm font-bold text-ink; }
+  .boost-pack-option small { @apply block text-xs text-muted; }
+  .boost-pack-price { @apply shrink-0 rounded-full bg-primary-50 px-3 py-1.5 text-sm font-bold text-primary; }
   .card-body { @apply block w-full p-4 text-left; }
   .card-meta { @apply mb-2 flex items-center justify-between text-[11px] font-semibold text-muted; }
   .card-meta span:first-child { @apply text-primary; }

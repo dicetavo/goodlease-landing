@@ -33,6 +33,7 @@ type Listing = {
   createdAt?: string;
   likeCount?: number;
   address?: { city?: string };
+  sponsored?: boolean;
   isDemo?: boolean;
 };
 
@@ -151,6 +152,9 @@ export function mountGoodLeaseWebApp() {
   let activeCategoryId = 0;
   let selectedListing: Listing | null = null;
   let currentClient: Client | null = null;
+  type BoostPack = { code: string; label: string; durationHours: number; amountCents: number; currency: string; vatRateBps: number };
+  let boostConfig: { enabled: boolean; packs: BoostPack[] } = { enabled: false, packs: [] };
+  let boostTargetListing: Listing | null = null;
   let chats: Chat[] = [];
   let activeChat: Chat | null = null;
   let accountLoading: Promise<void> | null = null;
@@ -263,7 +267,9 @@ export function mountGoodLeaseWebApp() {
     if (!result.response.ok) {
       if (result.response.status === 401) clearSession(false);
       const body = result.body;
-      const message = isRecord(body) ? body.error || body.message : body;
+      // Les erreurs codées du backend portent le code dans `error` et le texte lisible dans `message`.
+      const codedError = isRecord(body) && typeof body.error === 'string' && /^[A-Z_]+(:|$)/.test(body.error);
+      const message = isRecord(body) ? (codedError ? body.message || body.error : body.error || body.message) : body;
       throw new Error(typeof message === 'string' && message ? message : 'Une erreur est survenue.');
     }
     return result.body;
@@ -288,11 +294,14 @@ export function mountGoodLeaseWebApp() {
       : listing.identityVerified === true
         ? '<span class="verified-pill">✓ Identité vérifiée</span>'
         : '';
+    const sponsoredBadge = listing.sponsored === true
+      ? '<span class="sponsored-pill">Sponsorisé</span>'
+      : '';
     const href = listing.isDemo ? '/app#explorer' : `/annonce/${encodeURIComponent(id)}`;
     const profileLink = showProfileLink && !listing.isDemo && listing.clientId
       ? `<a href="/profil/${encodeURIComponent(listing.clientId)}" class="card-profile-link" data-profile="${esc(listing.clientId)}">${iconMarkup('account')}<span>Profil du loueur</span>${iconMarkup('chevron-right')}</a>`
       : '';
-    return `<article class="market-card" data-id="${esc(id)}"><a href="${href}" class="market-card-link" data-detail="${esc(id)}" aria-label="Voir l’annonce ${esc(listing.title)}"><div class="market-card-image"><img src="${esc(imageOf(listing))}" alt="${esc(listing.title)}" loading="lazy" />${badge}</div><div class="card-body"><div class="card-meta"><span>${esc(categoryOf(listing))}</span>${rating}</div><h3>${esc(listing.title)}</h3><p>${iconMarkup('location', 'inline')} ${esc(cityOf(listing))}${listing.distanceKm != null ? ` · ${esc(listing.distanceKm)} km` : ''}</p><strong>${money(listing.priceByPeriod || 0)} <small>/ jour</small></strong></div></a><button type="button" class="favorite-button ${liked ? 'is-liked' : ''}" data-favorite="${esc(id)}" aria-label="${liked ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${iconMarkup(liked ? 'favorite' : 'favorite-border')}</button>${profileLink}</article>`;
+    return `<article class="market-card" data-id="${esc(id)}"><a href="${href}" class="market-card-link" data-detail="${esc(id)}" aria-label="Voir l’annonce ${esc(listing.title)}"><div class="market-card-image"><img src="${esc(imageOf(listing))}" alt="${esc(listing.title)}" loading="lazy" />${sponsoredBadge}${badge}</div><div class="card-body"><div class="card-meta"><span>${esc(categoryOf(listing))}</span>${rating}</div><h3>${esc(listing.title)}</h3><p>${iconMarkup('location', 'inline')} ${esc(cityOf(listing))}${listing.distanceKm != null ? ` · ${esc(listing.distanceKm)} km` : ''}</p><strong>${money(listing.priceByPeriod || 0)} <small>/ jour</small></strong></div></a><button type="button" class="favorite-button ${liked ? 'is-liked' : ''}" data-favorite="${esc(id)}" aria-label="${liked ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${iconMarkup(liked ? 'favorite' : 'favorite-border')}</button>${profileLink}</article>`;
   }
 
   function profileListingMarkup(listing: Listing) {
@@ -580,7 +589,73 @@ export function mountGoodLeaseWebApp() {
       container.innerHTML = '<div class="empty-state"><span>＋</span><h3>Publiez votre premier matériel</h3><p>Créez une annonce avec vos photos, votre tarif et vos conditions de remise.</p><button class="app-primary" data-action="new-listing">Déposer une annonce</button></div>';
       return;
     }
-    container.innerHTML = ownListings.map((listing) => `<article class="owner-listing"><img src="${esc(imageOf(listing))}" alt="${esc(listing.title)}" /><div class="grow"><div class="status ${listing.available === false ? 'status-draft' : 'status-live'}">${listing.available === false ? 'Indisponible' : 'Publiée'}</div><h3>${esc(listing.title)}</h3><p>${money(listing.priceByPeriod || 0)} / jour · ${esc(cityOf(listing))}</p></div><button class="app-secondary" data-detail="${esc(listing.id)}">Voir</button><button class="icon-button" data-share-kind="annonce" data-share-id="${esc(listing.id)}" data-share-title="${esc(listing.title)}" aria-label="Partager">${iconMarkup('share')}</button></article>`).join('');
+    container.innerHTML = ownListings.map((listing) => {
+      const canBoost = boostConfig.enabled && listing.available !== false;
+      const boostButton = canBoost
+        ? `<button class="app-primary" data-boost-lease="${esc(listing.id)}" data-boost-title="${esc(listing.title)}">${listing.sponsored ? 'Prolonger le boost' : 'Booster'}</button>`
+        : '';
+      const sponsoredTag = listing.sponsored ? ' <span class="status status-confirmed">Sponsorisé</span>' : '';
+      return `<article class="owner-listing"><img src="${esc(imageOf(listing))}" alt="${esc(listing.title)}" /><div class="grow"><div class="status ${listing.available === false ? 'status-draft' : 'status-live'}">${listing.available === false ? 'Indisponible' : 'Publiée'}</div>${sponsoredTag}<h3>${esc(listing.title)}</h3><p>${money(listing.priceByPeriod || 0)} / jour · ${esc(cityOf(listing))}</p></div>${boostButton}<button class="app-secondary" data-detail="${esc(listing.id)}">Voir</button><button class="icon-button" data-share-kind="annonce" data-share-id="${esc(listing.id)}" data-share-title="${esc(listing.title)}" aria-label="Partager">${iconMarkup('share')}</button></article>`;
+    }).join('');
+  }
+
+  async function loadBoostConfig() {
+    try {
+      const res = await api('boosts/packs');
+      if (isRecord(res) && Array.isArray(res.packs)) {
+        boostConfig = { enabled: res.enabled === true, packs: res.packs as BoostPack[] };
+      }
+    } catch { /* Les boosts restent masqués si l'endpoint est indisponible. */ }
+  }
+
+  async function openBoostDialog(leaseId: string, title: string) {
+    if (!token()) { openDialog('#auth-dialog'); return; }
+    boostTargetListing = { id: leaseId, title };
+    const titleEl = $<HTMLElement>('#boost-dialog-title')!;
+    const statusEl = $<HTMLElement>('#boost-active-status')!;
+    const listEl = $<HTMLElement>('#boost-packs-list')!;
+    const errorEl = $<HTMLElement>('#boost-error')!;
+    titleEl.textContent = `Booster « ${title} »`;
+    errorEl.hidden = true;
+    statusEl.hidden = true;
+    if (!boostConfig.packs.length) await loadBoostConfig();
+    listEl.innerHTML = boostConfig.packs.map((pack) => {
+      const days = pack.durationHours >= 24 && pack.durationHours % 24 === 0
+        ? `${pack.durationHours / 24} jour${pack.durationHours > 24 ? 's' : ''}`
+        : `${pack.durationHours} h`;
+      return `<button type="button" class="boost-pack-option" data-boost-pack="${esc(pack.code)}"><div><strong>${esc(pack.label)}</strong><small>Durée : ${esc(days)} · Paiement unique TTC</small></div><span class="boost-pack-price">${money(pack.amountCents / 100)}</span></button>`;
+    }).join('');
+    openDialog('#boost-dialog');
+    try {
+      const summary = await api(`leases/${encodeURIComponent(leaseId)}/boosts`);
+      if (isRecord(summary) && summary.active === true && summary.activeEndsAt) {
+        statusEl.textContent = `Mise en avant active jusqu’au ${formatDate(summary.activeEndsAt)}. Un nouvel achat prolongera automatiquement cette durée.`;
+        statusEl.hidden = false;
+      }
+    } catch { /* Lecture informative uniquement. */ }
+  }
+
+  async function startBoostCheckout(packCode: string) {
+    if (!boostTargetListing) return;
+    const errorEl = $<HTMLElement>('#boost-error')!;
+    errorEl.hidden = true;
+    const buttons = [...document.querySelectorAll<HTMLButtonElement>('#boost-packs-list [data-boost-pack]')];
+    buttons.forEach((btn) => { btn.disabled = true; });
+    try {
+      const result = await api(`leases/${encodeURIComponent(String(boostTargetListing.id))}/boosts/checkout`, {
+        method: 'POST',
+        body: JSON.stringify({ packCode }),
+      });
+      if (isRecord(result) && typeof result.checkoutUrl === 'string' && result.checkoutUrl.startsWith('https://')) {
+        window.location.assign(result.checkoutUrl);
+        return;
+      }
+      throw new Error('Lien de paiement Stripe indisponible.');
+    } catch (caught) {
+      errorEl.textContent = caught instanceof Error ? caught.message : 'Impossible de lancer le paiement.';
+      errorEl.hidden = false;
+      buttons.forEach((btn) => { btn.disabled = false; });
+    }
   }
 
   function renderChats(raw: unknown) {
@@ -882,6 +957,18 @@ export function mountGoodLeaseWebApp() {
     if (shareElement?.dataset.shareKind && shareElement.dataset.shareId) {
       event.preventDefault();
       void share(shareElement.dataset.shareKind as 'annonce' | 'profil', shareElement.dataset.shareId, shareElement.dataset.shareTitle || selectedListing?.title || 'ce contenu');
+      return;
+    }
+    const boostTrigger = target.closest<HTMLElement>('[data-boost-lease]');
+    if (boostTrigger?.dataset.boostLease) {
+      event.preventDefault();
+      void openBoostDialog(boostTrigger.dataset.boostLease, boostTrigger.dataset.boostTitle || 'votre annonce');
+      return;
+    }
+    const packButton = target.closest<HTMLButtonElement>('[data-boost-pack]');
+    if (packButton?.dataset.boostPack) {
+      event.preventDefault();
+      void startBoostCheckout(packButton.dataset.boostPack);
       return;
     }
     const chatElement = target.closest<HTMLElement>('[data-chat-id]');
@@ -1234,7 +1321,8 @@ export function mountGoodLeaseWebApp() {
   async function searchCatalog(categoryId?: number) {
     const form = $<HTMLFormElement>('#search-form')!;
     const values = Object.fromEntries(new FormData(form));
-    const params = new URLSearchParams({ size: '48', sort: 'recommended' });
+    // Les cartes affichent la mention « Sponsorisé » : le catalogue accepte les places sponsorisées.
+    const params = new URLSearchParams({ size: '48', sort: 'recommended', sponsoredSlots: 'true' });
     const search = String(values.search || '').trim();
     const city = String(values.city || '').trim().toLocaleLowerCase('fr');
     if (search) params.set('search', search);
@@ -1390,6 +1478,15 @@ export function mountGoodLeaseWebApp() {
     adultLimit.setFullYear(adultLimit.getFullYear() - 18);
     document.querySelectorAll<HTMLInputElement>('input[name=birthDate]').forEach((input) => { input.max = adultLimit.toISOString().slice(0, 10); });
     updateAuth(); updateWizard(); renderFavorites(); setupGoogleSignIn();
+    await loadBoostConfig();
+    const boostReturn = new URLSearchParams(location.search).get('boost');
+    if (boostReturn === 'success') {
+      toast('Paiement confirmé : la mise en avant de votre annonce est en cours d’activation.');
+      navigate('annonces');
+    } else if (boostReturn === 'cancel') {
+      toast('Paiement de mise en avant annulé.', 'error');
+      navigate('annonces');
+    }
     const hasSharedPath = /^\/(?:annonce|profil)\/[1-9]\d*\/?$/.test(location.pathname);
     const query = new URLSearchParams(location.search);
     const hasSharedQuery = ['annonce', 'profil'].includes(query.get('open') || '') && /^[1-9]\d{0,18}$/.test(query.get('id') || '');
