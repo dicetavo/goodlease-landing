@@ -72,6 +72,8 @@ type Chat = {
   receiverId?: number;
   otherParticipantName?: string;
   receiverName?: string;
+  otherParticipantImage?: string;
+  receiverImage?: string;
   lastMessage?: string;
   lastMessageTimestamp?: number;
   lastMessageTime?: string;
@@ -165,6 +167,8 @@ export function mountGoodLeaseWebApp() {
   const favorites = new Set<string>(JSON.parse(localStorage.getItem('goodlease:favorites') || '[]'));
   let session: Session = JSON.parse(sessionStorage.getItem('goodlease:session') || '{}');
   const profileCache = new Map<string, { profile: JsonRecord; listings: Listing[]; markup: string }>();
+  const chatAvatarCache = new Map<number, string>();
+  const pendingChatAvatars = new Set<number>();
   const catalogCache = new Map<string, Listing[]>();
   let catalogRequestId = 0;
   const CATALOG_STORAGE_KEY = 'goodlease:catalog:v1';
@@ -204,10 +208,54 @@ export function mountGoodLeaseWebApp() {
     }
   };
   const imageOf = (listing: Listing) => publicImageUrl(listing.photoUrls?.[0], '/og-default.png');
+  const chatImageUrl = (raw: unknown) => {
+    if (!raw) return '';
+    try {
+      const url = new URL(String(raw), location.origin);
+      if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) return '';
+      const trustedOrigin = url.origin === 'https://goodlease.s3.us-east-1.amazonaws.com'
+        || (url.origin === location.origin && url.pathname.startsWith('/images/catalogue/'));
+      return trustedOrigin ? catalogueImageUrl(url) : '';
+    } catch {
+      return '';
+    }
+  };
+  const chatParticipantId = (chat: Chat) => Number(chat.otherParticipantId || chat.receiverId || 0);
+  const chatPhotoOf = (chat: Chat) => {
+    const direct = publicImageUrl(chat.otherParticipantImage || chat.receiverImage, '');
+    if (direct) return direct;
+    const participantId = chatParticipantId(chat);
+    if (!participantId) return '';
+    if (currentClient && participantId === Number(currentClient.id)) return publicImageUrl(currentClient.photoProfilUrl, '');
+    return chatAvatarCache.get(participantId) || '';
+  };
+  const personAvatarContent = (photo: string, name: string) => (
+    photo
+      ? `<img src="${esc(photo)}" alt="Photo de ${esc(name)}" loading="lazy" data-avatar-fallback="${esc(initials(name))}" />`
+      : esc(initials(name))
+  );
   const profileAvatarMarkup = (profile: Client | JsonRecord | null | undefined, name: string, eager = false) => {
     const photo = publicImageUrl(profile?.photoProfilUrl, '');
-    return `<span class="public-profile-avatar">${photo ? `<img src="${esc(photo)}" alt="Photo de ${esc(name)}" loading="${eager ? 'eager' : 'lazy'}"${eager ? ' fetchpriority="high"' : ''} />` : `<span class="profile-avatar">${esc(initials(name))}</span>`}</span>`;
+    return `<span class="public-profile-avatar">${photo ? `<img src="${esc(photo)}" alt="Photo de ${esc(name)}" loading="${eager ? 'eager' : 'lazy'}"${eager ? ' fetchpriority="high"' : ''} data-avatar-fallback="${esc(initials(name))}" />` : `<span class="profile-avatar">${esc(initials(name))}</span>`}</span>`;
   };
+  root.addEventListener('error', (event) => {
+    const img = event.target;
+    if (!(img instanceof HTMLImageElement)) return;
+    const fallbackInitials = img.dataset.avatarFallback;
+    if (fallbackInitials) {
+      const parent = img.parentElement;
+      if (parent?.classList.contains('public-profile-avatar')) {
+        parent.innerHTML = `<span class="profile-avatar">${esc(fallbackInitials)}</span>`;
+      } else if (parent) {
+        parent.textContent = fallbackInitials;
+      }
+      return;
+    }
+    if (img.dataset.fallbackApplied !== 'true' && !img.src.endsWith('/og-default.png')) {
+      img.dataset.fallbackApplied = 'true';
+      img.src = '/og-default.png';
+    }
+  }, true);
 
   function restoreCatalog() {
     try {
@@ -452,7 +500,12 @@ export function mountGoodLeaseWebApp() {
     const ownerCard = listing.clientId
       ? `<section class="owner-card"><div class="owner-card-heading"><span>Le loueur</span><button type="button" class="owner-share" data-share-kind="profil" data-share-id="${esc(listing.clientId)}" data-share-title="${esc(ownerName)}">${iconMarkup('share')}<span>Partager le profil</span></button></div><a class="owner-main" href="/profil/${esc(listing.clientId)}" data-profile="${esc(listing.clientId)}">${profileAvatarMarkup(owner, ownerName)}<div><strong>${esc(ownerName)}${ownerVerified ? ' · Identité vérifiée' : ''}</strong><small>Voir le profil public et toutes ses annonces</small><span class="owner-metrics">${[ownerRating, ownerReviews, ownerListings].filter(Boolean).join('<span aria-hidden="true">•</span>')}</span></div>${iconMarkup('chevron-right')}</a></section>`
       : '';
-    $<HTMLElement>('#detail-content')!.innerHTML = `<div class="detail-image"><img src="${esc(imageOf(listing))}" alt="${esc(listing.title)}" /></div><div class="detail-copy"><div class="detail-meta">${ownerVerified ? `<span class="verified-pill static">${iconMarkup('verified', 'inline')} Identité vérifiée</span>` : '<span></span>'}${rating}</div><div class="detail-title-row"><h2>${esc(listing.title)}</h2><button class="icon-button" data-share-kind="annonce" data-share-id="${esc(listing.id)}" data-share-title="${esc(listing.title)}" aria-label="Partager l’annonce">${iconMarkup('share')}</button></div><button class="open-native-button" data-open-native="annonce" data-open-id="${esc(listing.id)}">Ouvrir cette annonce dans l’app ${iconMarkup('chevron-right')}</button><p class="detail-place">${iconMarkup('location', 'inline')} ${esc(cityOf(listing))}${listing.distanceKm != null ? ` · ${esc(listing.distanceKm)} km` : ''}</p><p>${esc(listing.description || 'Consultez les informations de cette annonce GoodLease.')}</p><div class="detail-features"><span>${iconMarkup('inventory', 'inline')} ${esc(listing.quantity || 1)} disponible${(listing.quantity || 1) > 1 ? 's' : ''}</span><span>${iconMarkup('swap', 'inline')} ${esc(listing.handoutOption || 'Retrait')}</span><span>${iconMarkup('payment', 'inline')} Paiement sécurisé</span></div>${ownerCard}<div class="detail-book"><div><strong>${money(listing.priceByPeriod || 0)}</strong><small> / jour</small><p>Dépôt de garantie : ${money(depositOf(listing))}</p></div><button class="app-primary" data-action="book">Vérifier les disponibilités</button></div></div>`;
+    const detailPhotos = (listing.photoUrls || []).map((photo) => publicImageUrl(photo, '')).filter(Boolean);
+    const mainDetailPhoto = detailPhotos[0] || '/og-default.png';
+    const detailThumbs = detailPhotos.length > 1
+      ? `<div class="detail-thumbs" role="group" aria-label="Photos de l’annonce">${detailPhotos.map((photo, index) => `<button type="button" class="detail-thumb ${index === 0 ? 'is-active' : ''}" data-detail-photo="${esc(photo)}" aria-label="Photo ${index + 1}"><img src="${esc(photo)}" alt="" loading="lazy" /></button>`).join('')}</div>`
+      : '';
+    $<HTMLElement>('#detail-content')!.innerHTML = `<div class="detail-image"><img id="detail-main-photo" src="${esc(mainDetailPhoto)}" alt="${esc(listing.title)}" />${detailThumbs}</div><div class="detail-copy"><div class="detail-meta">${ownerVerified ? `<span class="verified-pill static">${iconMarkup('verified', 'inline')} Identité vérifiée</span>` : '<span></span>'}${rating}</div><div class="detail-title-row"><h2>${esc(listing.title)}</h2><button class="icon-button" data-share-kind="annonce" data-share-id="${esc(listing.id)}" data-share-title="${esc(listing.title)}" aria-label="Partager l’annonce">${iconMarkup('share')}</button></div><button class="open-native-button" data-open-native="annonce" data-open-id="${esc(listing.id)}">Ouvrir cette annonce dans l’app ${iconMarkup('chevron-right')}</button><p class="detail-place">${iconMarkup('location', 'inline')} ${esc(cityOf(listing))}${listing.distanceKm != null ? ` · ${esc(listing.distanceKm)} km` : ''}</p><p>${esc(listing.description || 'Consultez les informations de cette annonce GoodLease.')}</p><div class="detail-features"><span>${iconMarkup('inventory', 'inline')} ${esc(listing.quantity || 1)} disponible${(listing.quantity || 1) > 1 ? 's' : ''}</span><span>${iconMarkup('swap', 'inline')} ${esc(listing.handoutOption || 'Retrait')}</span><span>${iconMarkup('payment', 'inline')} Paiement sécurisé</span></div>${ownerCard}<div class="detail-book"><div><strong>${money(listing.priceByPeriod || 0)}</strong><small> / jour</small><p>Dépôt de garantie : ${money(depositOf(listing))}</p></div><button class="app-primary" data-action="book">Vérifier les disponibilités</button></div></div>`;
     openDialog('#detail-dialog');
   }
 
@@ -545,7 +598,7 @@ export function mountGoodLeaseWebApp() {
     const name = clientName(client);
     const avatar = $<HTMLElement>('#profile-avatar')!;
     const photo = publicImageUrl(client.photoProfilUrl, '');
-    avatar.innerHTML = photo ? `<img src="${esc(photo)}" alt="Photo de ${esc(name)}" />` : esc(initials(name));
+    avatar.innerHTML = photo ? `<img src="${esc(photo)}" alt="Photo de ${esc(name)}" data-avatar-fallback="${esc(initials(name))}" />` : esc(initials(name));
     $<HTMLElement>('#profile-name')!.textContent = name;
     $<HTMLElement>('#profile-caption')!.textContent = client.company || client.email || 'Compte GoodLease';
     $<HTMLElement>('#profile-verified')!.textContent = client.identityVerified ? '✓ Identité vérifiée' : 'Profil GoodLease';
@@ -572,7 +625,7 @@ export function mountGoodLeaseWebApp() {
       const transactionId = Number(booking.transactionId || booking.id || transaction.id || 0);
       const leaseId = Number(booking.leaseId || transaction.leaseId || 0);
       const title = String(booking.leaseTitle || transaction.leaseTitle || transaction.leaseName || 'Location GoodLease');
-      const photo = String(booking.leasePhotoUrl || booking.photoUrl || booking.imageUrl || transaction.leasePhotoUrl || '/og-default.png');
+      const photo = publicImageUrl(booking.leasePhotoUrl || booking.photoUrl || booking.imageUrl || transaction.leasePhotoUrl, '/og-default.png');
       const from = formatDate(booking.startDate || transaction.startDate || transaction.leaseStartDate);
       const to = formatDate(booking.endDate || transaction.endDate || transaction.leaseEndDate);
       const range = [from, to].filter(Boolean).join(' – ');
@@ -665,6 +718,38 @@ export function mountGoodLeaseWebApp() {
     badge.textContent = String(unread);
     badge.hidden = unread === 0;
     renderChatList(chats);
+    void hydrateChatAvatars(chats);
+  }
+
+  async function hydrateChatAvatars(source: Chat[]) {
+    const missingIds = [...new Set(
+      source
+        .filter((chat) => !chatPhotoOf(chat))
+        .map(chatParticipantId)
+        .filter((id) => id > 0 && !chatAvatarCache.has(id) && !pendingChatAvatars.has(id) && id !== Number(currentClient?.id)),
+    )];
+    if (!missingIds.length) return;
+    for (const id of missingIds) pendingChatAvatars.add(id);
+    let updated = false;
+    await Promise.allSettled(missingIds.map(async (id) => {
+      try {
+        const profile = await api(`client/${encodeURIComponent(id)}`);
+        const photo = isRecord(profile) ? publicImageUrl(profile.photoProfilUrl, '') : '';
+        chatAvatarCache.set(id, photo);
+        if (photo) updated = true;
+      } catch {
+        chatAvatarCache.set(id, '');
+      } finally {
+        pendingChatAvatars.delete(id);
+      }
+    }));
+    if (!updated) return;
+    const query = ($<HTMLInputElement>('#conversation-search')?.value || '').trim().toLocaleLowerCase('fr');
+    renderChatList(chats.filter((chat) => !query || `${chat.otherParticipantName || chat.receiverName || ''} ${chat.lastMessage || ''}`.toLocaleLowerCase('fr').includes(query)));
+    if (activeChat) {
+      const activeName = String(activeChat.otherParticipantName || activeChat.receiverName || 'Membre GoodLease');
+      $<HTMLElement>('#chat-avatar')!.innerHTML = personAvatarContent(chatPhotoOf(activeChat), activeName);
+    }
   }
 
   function renderChatList(source: Chat[]) {
@@ -676,7 +761,9 @@ export function mountGoodLeaseWebApp() {
     container.innerHTML = source.map((chat) => {
       const name = String(chat.otherParticipantName || chat.receiverName || 'Membre GoodLease');
       const time = chat.lastMessageTimestamp || chat.lastMessageTime;
-      return `<button class="conversation ${activeChat?.id === chat.id ? 'is-active' : ''}" data-chat-id="${esc(chat.id)}"><span class="person-avatar">${esc(initials(name))}</span><span><strong>${esc(name)}</strong><small>${esc(chat.lastMessage || 'Ouvrir la conversation')}</small></span><time>${esc(time ? formatDate(time) : '')}</time></button>`;
+      const preview = chat.lastMessage?.startsWith('[img]') ? '📷 Photo' : (chat.lastMessage || 'Ouvrir la conversation');
+      const avatar = personAvatarContent(chatPhotoOf(chat), name);
+      return `<button class="conversation ${activeChat?.id === chat.id ? 'is-active' : ''}" data-chat-id="${esc(chat.id)}"><span class="person-avatar">${avatar}</span><span><strong>${esc(name)}</strong><small>${esc(preview)}</small></span><time>${esc(time ? formatDate(time) : '')}</time></button>`;
     }).join('');
   }
 
@@ -688,7 +775,7 @@ export function mountGoodLeaseWebApp() {
     renderChatList(chats);
     const name = String(chat.otherParticipantName || chat.receiverName || 'Membre GoodLease');
     $<HTMLElement>('#chat-header')!.hidden = false;
-    $<HTMLElement>('#chat-avatar')!.textContent = initials(name);
+    $<HTMLElement>('#chat-avatar')!.innerHTML = personAvatarContent(chatPhotoOf(chat), name);
     $<HTMLElement>('#chat-name')!.textContent = name;
     $<HTMLFormElement>('#message-form')!.hidden = false;
     const container = $<HTMLElement>('#chat-messages')!;
@@ -698,6 +785,10 @@ export function mountGoodLeaseWebApp() {
       container.innerHTML = messages.length ? messages.map((message) => {
         const mine = Number(message.expediteurId) === Number(currentClient?.id);
         const content = String(message.content || '');
+        if (content.startsWith('[img]')) {
+          const imageUrl = chatImageUrl(content.slice(5).trim());
+          if (imageUrl) return `<div class="message message-photo ${mine ? 'outgoing' : 'incoming'}"><a href="${esc(imageUrl)}" target="_blank" rel="noopener noreferrer"><img src="${esc(imageUrl)}" alt="Photo partagée" loading="lazy" /></a></div>`;
+        }
         const displayed = content.startsWith('[img]') ? '📷 Photo partagée — ouvrez l’app pour l’afficher' : content;
         return `<div class="message ${mine ? 'outgoing' : 'incoming'}">${esc(displayed)}</div>`;
       }).join('') : `<div class="empty-state"><span>${iconMarkup('messages')}</span><h3>Aucun message</h3><p>Envoyez le premier message de cette conversation.</p></div>`;
@@ -793,6 +884,7 @@ export function mountGoodLeaseWebApp() {
     $<HTMLElement>('#notification-list')!.innerHTML = signedOut('Vos notifications apparaîtront ici');
     $<HTMLFormElement>('#message-form')!.hidden = true;
     $<HTMLElement>('#chat-header')!.hidden = true;
+    $<HTMLElement>('#chat-avatar')!.textContent = 'GL';
     $<HTMLElement>('#message-count')!.hidden = true;
     $<HTMLElement>('#notification-count')!.hidden = true;
   }
@@ -945,6 +1037,13 @@ export function mountGoodLeaseWebApp() {
       const id = detailElement.dataset.detail;
       if (isMobileBrowser() && /^\d+$/.test(id)) openNativeApp('annonce', id, () => void showDetail(id));
       else void showDetail(id);
+      return;
+    }
+    const detailPhotoElement = target.closest<HTMLElement>('[data-detail-photo]');
+    if (detailPhotoElement?.dataset.detailPhoto) {
+      const mainPhoto = $<HTMLImageElement>('#detail-main-photo');
+      if (mainPhoto) { mainPhoto.dataset.fallbackApplied = ''; mainPhoto.src = detailPhotoElement.dataset.detailPhoto; }
+      document.querySelectorAll<HTMLElement>('.detail-thumb').forEach((thumb) => thumb.classList.toggle('is-active', thumb === detailPhotoElement));
       return;
     }
     const nativeElement = target.closest<HTMLElement>('[data-open-native]');

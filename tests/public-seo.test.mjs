@@ -62,6 +62,10 @@ test('SEO public : HTML serveur, catalogue, sitemap et confidentialité', async 
         if (mode === 'image-outage') return new Response('Unavailable', { status: 503 });
         if (mode === 'image-html') return new Response('<script>PRIVATE</script>', { headers: { 'Content-Type': 'text/html' } });
         if (mode === 'image-redirect') return new Response(null, { status: 302, headers: { Location: 'https://private.example.invalid/' } });
+        if (mode === 'image-octet-jpeg') return new Response(new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]), { headers: { 'Content-Type': 'application/octet-stream' } });
+        if (mode === 'image-octet-png') return new Response(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), { headers: { 'Content-Type': 'application/octet-stream' } });
+        if (mode === 'image-octet-webp') return new Response(new TextEncoder().encode('RIFFxxxxWEBP'), { headers: { 'Content-Type': 'application/octet-stream' } });
+        if (mode === 'image-octet-invalid') return new Response('<script>PRIVATE</script>', { headers: { 'Content-Type': 'application/octet-stream' } });
         return new Response(new Uint8Array([255, 216, 255, 217]), { headers: { 'Content-Type': 'image/jpeg' } });
       }
       assert.equal(url.origin, 'https://api.example.invalid');
@@ -369,6 +373,15 @@ test('SEO public : HTML serveur, catalogue, sitemap et confidentialité', async 
         mode = state;
         assert.equal((await get(`/images/catalogue/uploads/${state}.jpg`)).response.status, expected);
       }
+      for (const [state, expectedType] of [['image-octet-jpeg', 'image/jpeg'], ['image-octet-png', 'image/png'], ['image-octet-webp', 'image/webp']]) {
+        mode = state;
+        const res = await get(`/images/catalogue/uploads/${state}.jpg`);
+        assert.equal(res.response.status, 200);
+        assert.equal(res.response.headers.get('content-type'), expectedType);
+        assert.equal(res.response.headers.get('x-content-type-options'), 'nosniff');
+      }
+      mode = 'image-octet-invalid';
+      assert.equal((await get('/images/catalogue/uploads/image-octet-invalid.jpg')).response.status, 502);
       mode = 'published';
     });
     await t.test('404 pour une annonce retirée, absente ou un identifiant invalide', async () => {
