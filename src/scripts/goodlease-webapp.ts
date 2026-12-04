@@ -139,12 +139,6 @@ export function mountGoodLeaseWebApp() {
 
   const $ = <T extends Element>(selector: string) => document.querySelector<T>(selector);
   const googleClientId = root.dataset.googleClientId || '';
-  const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const android = /Android/i.test(navigator.userAgent);
-  const nativeCatalog = $<HTMLAnchorElement>('#open-discovery-app')!;
-  nativeCatalog.hidden = !ios && !android;
-  if (android) nativeCatalog.href = `intent://decouvrir#Intent;scheme=goodlease;package=com.goodlease.app;S.browser_fallback_url=${encodeURIComponent(PLAY_STORE_URL)};end`;
-  $<HTMLElement>('#ios-account')!.hidden = !ios;
   const fallbackListings: Listing[] = JSON.parse(root.dataset.demoListings || '[]').map((item: Listing) => ({
     ...item,
     isDemo: true,
@@ -385,7 +379,7 @@ export function mountGoodLeaseWebApp() {
     $<HTMLElement>('#favorite-count')!.textContent = String(favorites.size);
   }
 
-  function navigate(route: string, updateLocation = true) {
+  function navigate(route: string, updateLocation = true, signup = false) {
     document.querySelectorAll('.app-view').forEach((element) => element.classList.toggle('is-active', (element as HTMLElement).dataset.view === route));
     root.dataset.activeView = route;
     document.querySelectorAll<HTMLElement>('[data-route]').forEach((element) => {
@@ -396,7 +390,7 @@ export function mountGoodLeaseWebApp() {
     if (route === 'favoris') renderFavorites();
     if (protectedRoutes.has(route)) {
       if (token()) void loadAccountData();
-      else showAuthChoice();
+      else showAuthChoice(signup);
     }
     if (updateLocation) {
       const sharedPath = /^\/(?:annonce|profil)\/[1-9]\d*\/?$/.test(location.pathname);
@@ -413,8 +407,16 @@ export function mountGoodLeaseWebApp() {
     $<HTMLElement>('#auth-email-login')!.hidden = signup;
     $<HTMLElement>('#auth-email-signup')!.hidden = !signup;
     $<HTMLElement>('#auth-error')!.hidden = true;
+    const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    $<HTMLElement>('#ios-account')!.hidden = !ios;
     openDialog('#auth-dialog');
     setupGoogleSignIn();
+    const chrome = $<HTMLAnchorElement>('#android-google-browser')!;
+    if (!chrome.parentElement!.hidden && /Android/i.test(navigator.userAgent)) {
+      const url = externalAuthUrl();
+      chrome.href = `intent://${url.host}${url.pathname}${url.search}${url.hash}#Intent;scheme=https;package=com.android.chrome;end`;
+      chrome.hidden = false;
+    }
   }
 
   function openDialog(selector: string) {
@@ -917,7 +919,6 @@ export function mountGoodLeaseWebApp() {
   }
 
   function updateAuth() {
-    $<HTMLButtonElement>('#explore-signup')!.hidden = Boolean(token());
     const button = $<HTMLButtonElement>('#auth-button')!;
     $<HTMLElement>('#auth-button-label')!.textContent = token()
       ? session.username || currentClient?.username || 'Mon compte'
@@ -1054,7 +1055,9 @@ export function mountGoodLeaseWebApp() {
     const detailElement = target.closest<HTMLElement>('[data-detail]');
     if (detailElement?.dataset.detail) {
       event.preventDefault();
-      void showDetail(detailElement.dataset.detail);
+      const id = detailElement.dataset.detail;
+      if (isMobileBrowser() && /^\d+$/.test(id)) openNativeApp('annonce', id, () => void showDetail(id));
+      else void showDetail(id);
       return;
     }
     const detailPhotoElement = target.closest<HTMLElement>('[data-detail-photo]');
@@ -1173,11 +1176,16 @@ export function mountGoodLeaseWebApp() {
     document.head.append(script);
   }
 
-  $<HTMLButtonElement>('#copy-auth-link')!.addEventListener('click', async () => {
+  function externalAuthUrl() {
     const signup = $<HTMLDialogElement>('#auth-dialog')!.dataset.mode === 'signup';
     const url = new URL('/app/', location.origin);
     if (signup) url.searchParams.set('inscription', '1');
     url.hash = root.dataset.activeView || 'explorer';
+    return url;
+  }
+
+  $<HTMLButtonElement>('#copy-auth-link')!.addEventListener('click', async () => {
+    const url = externalAuthUrl();
     const status = $<HTMLElement>('#copy-auth-status')!;
     try {
       await navigator.clipboard.writeText(url.href);
@@ -1638,7 +1646,8 @@ export function mountGoodLeaseWebApp() {
   }
 
   const initialRoute = location.hash.slice(1);
-  if (initialRoute && $(`[data-view="${CSS.escape(initialRoute)}"]`)) navigate(initialRoute);
-  if (new URLSearchParams(location.search).get('inscription') === '1' && !token()) showAuthChoice(true);
+  const signup = new URLSearchParams(location.search).get('inscription') === '1' && !token();
+  if (initialRoute && $(`[data-view="${CSS.escape(initialRoute)}"]`)) navigate(initialRoute, true, signup);
+  if (signup && !protectedRoutes.has(initialRoute)) showAuthChoice(true);
   void initialize();
 }

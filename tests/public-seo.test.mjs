@@ -132,15 +132,16 @@ test('SEO public : HTML serveur, catalogue, sitemap et confidentialité', async 
     return { response, html: await response.text() };
   };
   try {
-    await t.test('publicité : le catalogue précède le compte et conserve les UTM', async () => {
-      for (const path of ['/decouvrir', '/decouvrir/', '/louer-son-materiel/']) {
-        const { response } = await get(path + '?utm_source=instagram&utm_medium=paid_social&fbclid=exemple&inscription=1&next=https://example.com');
+    await t.test('publicité : le premier écran est le choix d’inscription, avec ou sans UTM', async () => {
+      for (const path of ['/inscription', '/inscription/', '/decouvrir', '/decouvrir/', '/louer-son-materiel/']) {
+        const { response } = await get(path + '?utm_source=instagram&utm_medium=paid_social&fbclid=exemple&inscription=0&next=https://example.com');
         assert.equal(response.status, 302);
         const location = new URL(response.headers.get('location'));
-        assert.equal(location.origin + location.pathname + location.hash, 'https://goodlease.fr/app/#explorer');
-        assert.deepEqual(Object.fromEntries(location.searchParams), { utm_source: 'instagram', utm_medium: 'paid_social', fbclid: 'exemple' });
+        assert.equal(location.origin + location.pathname + location.hash, 'https://goodlease.fr/app/#annonces');
+        assert.deepEqual(Object.fromEntries(location.searchParams), { utm_source: 'instagram', utm_medium: 'paid_social', fbclid: 'exemple', inscription: '1' });
         assert.match(response.headers.get('cache-control'), /no-store/);
       }
+      assert.equal((await get('/inscription/')).response.headers.get('location'), 'https://goodlease.fr/app/?inscription=1#annonces');
       const { response } = await get('/louer-son-materiel/?utm_medium=organic');
       assert.notEqual(response.status, 302);
     });

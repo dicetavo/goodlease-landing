@@ -1,4 +1,2 @@
-import { discoveryFallback } from '../src/server/discovery';
-
-export const onRequestGet: PagesFunction = ({ request }) => discoveryFallback(request);
-export const onRequestHead = onRequestGet;
+// Ancien lien communiqué à l’équipe avant la mise en ligne.
+export { onRequestGet, onRequestHead } from './inscription';
