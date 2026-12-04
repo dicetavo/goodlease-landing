@@ -53,7 +53,7 @@ Ces montants s'entendent avant la commission de GoodLease : 5 % du loyer côté 
 
 ## Comment s'organiser entre vos mariages et vos locations
 
-**1. Bloquez d'abord vos propres prestations.** Sur une date ouverte, la réservation est confirmée au paiement du locataire, sans validation de votre part. N'ouvrez donc que les dates où la pièce est vraiment libre, retour et nettoyage compris.
+**1. Bloquez d'abord vos propres prestations.** N'ouvrez donc que les dates où la pièce est vraiment libre, retour et nettoyage compris.
 
 **2. Prévoyez un temps de battement.** Un mariage le samedi, une location le dimanche : c'est possible pour des chandeliers, risqué pour une arche fleurie qu'il faut remettre en état.
 
@@ -75,7 +75,7 @@ L'inverse marche aussi. Pour un grand mariage, il vous manque vingt chaises, une
 
 ## Côté administratif
 
-Les revenus de location se déclarent dès le premier euro, dans la catégorie des bénéfices industriels et commerciaux (BIC), avec par défaut un abattement de 50 % en régime micro-BIC. Si vous êtes déjà à votre compte, ces locations entrent dans votre activité : voyez avec votre comptable comment les intégrer. Pour un particulier, des locations répétées dans l'année demandent une immatriculation. Notre article [Combien votre matériel événementiel peut rapporter en 2027](/blog/materiel-evenementiel-rapporter-2027/) détaille le calcul et les règles.
+Si vous exercez en entreprise, intégrez les locations à votre comptabilité selon votre régime. Pour un particulier, les recettes de location de matériel sont à déclarer. Les impôts précisent les règles d’immatriculation et les régimes possibles sur [impots.gouv.fr](https://www.impots.gouv.fr/professionnel/questions/je-mets-en-location-ma-voiture-un-outil-ou-un-bien-divers-sur-un-site). Notre article [Combien votre matériel événementiel peut rapporter en 2027](/blog/materiel-evenementiel-rapporter-2027/) détaille le calcul et les règles.
 
 ## Pour commencer
 
@@ -90,7 +90,7 @@ Les revenus de location se déclarent dès le premier euro, dans la catégorie d
 Non. Particuliers et professionnels peuvent publier. Les règles fiscales diffèrent selon votre situation : voir plus haut.
 
 **Comment éviter qu'une location tombe le jour d'un de mes mariages ?**
-En n'ouvrant que les dates libres. La réservation est confirmée au paiement sur une date ouverte : votre calendrier est votre seule protection.
+Bloquez vos dates de prestation dès la signature du devis. Incluez le montage, le démontage et le temps de vérifier les pièces au retour.
 
 **Et si une pièce revient abîmée ?**
 Constatez-le au retour, photos à l'appui, et signalez-le. Le dépôt de garantie sert à couvrir ce cas, selon les conditions de votre annonce.

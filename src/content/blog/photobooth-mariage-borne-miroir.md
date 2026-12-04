@@ -66,7 +66,7 @@ Annonces publiées sur GoodLease dans la métropole lilloise, prix relevés le 0
 | Fond décoré | Backdrop lumineux à arches LED (Leers) | 100 € |
 | Éclairage d'appoint | Spot d'ambiance LED (Leers) | 15 € |
 
-**Soyons francs : à Lille, il n'y a pas encore de borne photo classique ni de photobooth miroir** sur GoodLease. Pour ces deux formules, il faut pour l'instant chercher ailleurs ou se tourner vers le 360 et le coin photo fait maison.
+Au relevé du 3 décembre, la sélection lilloise présentait un modèle 360. Pour une borne classique ou un miroir, consultez les annonces à jour et confirmez le lieu de retrait avec le loueur.
 
 Pour comparer les formules et les pièges à éviter, lisez aussi notre guide [Location photobooth : prix, formules et pièges à éviter](/blog/location-photobooth-prix/).
 
@@ -84,13 +84,13 @@ Rien n'empêche de combiner : un 360 pour la soirée et un livre d'or vidéo pou
 1. **Mesurez l'emplacement** et repérez une prise électrique.
 2. **Demandez ce qui est inclus** : impressions, accessoires, galerie en ligne, installation.
 3. **Faites un essai à la remise** avec le loueur.
-4. **Réservez tôt** : pour un samedi de juin, trois à quatre mois avant. Sur une date ouverte par le loueur, la réservation est confirmée au paiement.
+4. **Réservez tôt** : pour un samedi de juin, trois à quatre mois avant. Vérifiez que la réservation est confirmée avant de fixer l’horaire d’installation.
 
 Le dépôt de garantie est une empreinte bancaire, libérée si le matériel revient dans l'état convenu. Le photobooth trouve sa place dans notre [checklist mariage](/blog/checklist-materiel-mariage/), au poste « soirée ».
 
 ## Vous avez une borne photo ou un miroir ?
 
-La location de photobooth fait partie des recherches les plus fréquentes autour des mariages, et la métropole lilloise n'a encore ni borne classique ni miroir sur GoodLease. Si vous en avez un entre deux prestations, ou acheté pour votre propre mariage, il peut servir aux couples de cette saison. L'annonce est gratuite. Vous fixez votre prix et votre caution, et vous choisissez vos dates. Ce que vous en tirez dépend de vos tarifs et des dates que vous ouvrez. Ces revenus se déclarent dès le premier euro. Vous pouvez commencer depuis la page [Mettre mon matériel en location](/louer-son-materiel/).
+Une borne à tirage papier peut intéresser les couples qui veulent que chaque invité reparte avec sa photo. Si vous en avez un entre deux prestations, ou acheté pour votre propre mariage, il peut servir aux couples de cette saison. L'annonce est gratuite. Vous fixez votre prix et votre caution, et vous choisissez vos dates. Ce que vous en tirez dépend de vos tarifs et des dates que vous ouvrez. Ces revenus se déclarent dès le premier euro. Vous pouvez commencer depuis la page [Mettre mon matériel en location](/louer-son-materiel/).
 
 ## Questions fréquentes
 
@@ -101,4 +101,4 @@ Pour une borne ou un miroir, non : ils sont pensés pour être utilisés seuls. 
 Le vin d'honneur et la soirée suffisent. La plupart des photos se font dans les trois premières heures.
 
 **Les invités doivent-ils être prévenus ?**
-Oui, si les photos sont partagées dans une galerie en ligne. Un petit panneau à côté du photobooth suffit.
+Oui. Indiquez à côté de la borne qui pourra voir les photos. Avant de mettre en ligne des portraits reconnaissables, demandez l’accord des personnes concernées et, pour les mineurs, de leurs représentants légaux. [Le droit à l’image en pratique](https://www.service-public.gouv.fr/particuliers/vosdroits/F32103).

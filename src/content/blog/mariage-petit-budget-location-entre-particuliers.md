@@ -51,7 +51,7 @@ Exemple pour un mariage dans une salle nue, avec une playlist à la place d'un D
 | Lumière | Barre d'effets Floridabar II | 50 € |
 | **Total** | | **723 €** |
 
-À ce montant s'ajoutent les frais de service de 5 %, affichés avant le paiement, et un dépôt de garantie par location. Le dépôt de garantie est une empreinte bancaire : il n'est pas débité si le matériel revient dans l'état convenu.
+Sur 723 € de location, prévoyez environ 36 € de frais de service, soit environ 759 € au total, hors transport. Vérifiez aussi le dépôt de garantie éventuel sur chaque annonce.
 
 Les tables et les chaises sont le poste le plus lourd. Si votre lieu en fournit, même en partie, le budget baisse d'autant. Demandez-le dès la visite.
 
@@ -87,4 +87,4 @@ Il dépend surtout du lieu et du repas. Pour le seul matériel (tables, chaises,
 Oui. Une sono louée, une playlist préparée par moments (dîner, ouverture de bal, soirée) et une personne qui s'en occupe suffisent.
 
 **Comment réserver sur GoodLease ?**
-Choisissez une date ouverte dans l'annonce, puis payez : la réservation est confirmée au paiement. Les détails de remise se règlent ensuite dans la messagerie.
+Choisissez vos dates dans l’annonce et suivez les étapes de réservation. Une fois la réservation confirmée dans l’application, convenez de l’heure de remise avec le loueur.

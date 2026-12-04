@@ -37,7 +37,7 @@ Notre guide [Location mange-debout : combien en prévoir par invité ?](/blog/lo
 
 ## Le dîner
 
-- [ ] **Tables** : rondes de 8 à 10 personnes, soit 10 à 13 tables pour 100 invités, plus la table d'honneur.
+- [ ] **Tables** : rondes de 8 à 10 personnes, soit 10 à 13 tables pour y asseoir 100 invités. Si vous prévoyez une table d’honneur à part, déduisez ses convives avant le calcul.
 - [ ] **Chaises** : une par invité, plus 5 % de marge.
 - [ ] **Nappes** : une par table, à la bonne taille (vérifiez le diamètre).
 - [ ] **Housses de chaise** et traînes, si vous en voulez.
@@ -94,7 +94,7 @@ Cette checklist se remplit en partant de votre lieu de réception. Avant de loue
 - **Électricité** : nombre de prises, puissance disponible, prises en extérieur ?
 - **Horaires** : quand peut-on installer la veille, et jusqu'à quelle heure ranger le lendemain ?
 
-Rayez de la liste tout ce que le lieu fournit. Ce qui reste, c'est votre liste de location, et vous pouvez la réserver poste par poste sur une date ouverte par le loueur : la réservation est confirmée au paiement.
+Rayez de la liste tout ce que le lieu fournit. Ce qui reste, c'est votre liste de location, à réserver poste par poste. Vérifiez la disponibilité pour les jours de retrait et de retour.
 
 ## Le jour du retour
 
@@ -113,7 +113,7 @@ Arche, chandeliers, housses, nappes, vaisselle : beaucoup de couples achètent e
 ## Questions fréquentes
 
 **Combien de tables pour 100 invités ?**
-Avec des tables rondes de 8 à 10 personnes : 10 à 13 tables, plus la table d'honneur.
+Comptez 10 à 13 tables rondes de 8 à 10 places si les 100 invités y sont assis. Avec 10 convives à une table d’honneur séparée, il reste 90 personnes à placer, soit 9 à 12 tables rondes.
 
 **Faut-il des housses de chaise ?**
 Non, c'est un choix de style. Elles uniformisent des chaises dépareillées, et coûtent autour de 2 € pièce.

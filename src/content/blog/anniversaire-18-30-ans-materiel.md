@@ -70,13 +70,13 @@ Exemple de soirée complète, à partir des annonces relevées le 03/12/2026 :
 | Souvenir | Vidéoprojecteur + écran | 60 € |
 | **Total** | | **200 €** |
 
-À cela s'ajoutent les frais de service de 5 %, affichés avant le paiement, et un dépôt de garantie par location. Le dépôt de garantie n'est pas débité : c'est une empreinte bancaire, libérée si le matériel revient dans l'état convenu.
+Comptez 10 € de frais de service sur ces 200 € de location. Si une annonce prévoit un dépôt de garantie, son montant apparaît séparément avant le paiement.
 
 ## Comment réserver
 
 1. **Fixez la date et la salle** avant tout : la taille de la salle décide de la puissance du son.
 2. **Choisissez votre matériel** sur le catalogue de votre ville et vérifiez que la date est ouverte dans l'annonce.
-3. **Réservez** : sur une date ouverte par le loueur, la réservation est confirmée au paiement.
+3. **Réservez le créneau choisi** et vérifiez que la réservation apparaît comme confirmée dans l’application avant de prévoir le retrait.
 4. **Calez la remise dans la messagerie** : lieu, horaire, accessoires (câbles, pieds, adaptateur pour téléphone).
 5. **Testez le matériel à la remise**, et prenez des photos à l'aller comme au retour.
 

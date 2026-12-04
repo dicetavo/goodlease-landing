@@ -18,7 +18,7 @@ Voici comment compter, avec les prix réels des annonces de la métropole lilloi
 
 **Chaises** : une par invité assis, plus 5 % de marge. Pour la cérémonie, comptez une deuxième série si elle a lieu dans un autre espace et que vous ne pouvez pas déplacer les chaises.
 
-**Tables** : nombre d'invités ÷ nombre de places par table, arrondi au-dessus, plus la table d'honneur.
+**Tables** : divisez le nombre de convives à placer par le nombre de places par table, puis arrondissez à l’entier supérieur. Si une table d’honneur est prévue à part, déduisez d’abord ses convives.
 
 | Invités | Tables rondes de 8 à 10 | Tables rondes de 10 à 12 | Tables rectangulaires 180 × 80 (6 places) | Chaises (avec 5 %) |
 |---|---|---|---|---|
@@ -27,7 +27,7 @@ Voici comment compter, avec les prix réels des annonces de la métropole lilloi
 | 100 | 10 à 13 | 9 à 10 | 17 | 105 |
 | 150 | 15 à 19 | 13 à 15 | 25 | 158 |
 
-Ces chiffres ne comptent pas la table d'honneur. Pour des tables rectangulaires mises bout à bout en grandes tablées, on gagne des places aux jonctions : comptez plutôt 8 personnes pour deux tables accolées.
+Les nombres du tableau supposent que tous les invités sont assis aux tables indiquées. Pour une longue tablée rectangulaire, comptez les places le long des côtés et aux deux extrémités libres. Deux bouts de table accolés ne peuvent plus accueillir de chaise.
 
 ## Rondes ou rectangulaires ?
 
@@ -69,7 +69,7 @@ Le catalogue mobilier de la métropole compte une cinquantaine d'annonces. Les t
 
 Avec des chaises Médaillon à 5 €, la ligne chaises passe à 525 €. Le choix du modèle de chaise pèse plus que celui des tables.
 
-À ces montants s'ajoutent les frais de service de 5 %, affichés avant le paiement, et un dépôt de garantie. Le dépôt de garantie est une empreinte bancaire, libérée si le mobilier revient dans l'état convenu.
+Ajoutez 5 % de frais de service au prix de location. Si le loueur prévoit un dépôt de garantie, vérifiez son montant avant de payer.
 
 ## Transport et installation
 
@@ -80,7 +80,7 @@ Cent chaises et une douzaine de tables ne tiennent pas dans une voiture. Avant d
 3. **Calez les horaires** de remise et de retour dans la messagerie, en tenant compte des horaires d'accès à la salle.
 4. **Comptez tout à la remise**, et photographiez les tables (plateaux, pieds) à l'aller et au retour.
 
-Sur une date ouverte par le loueur, la réservation est confirmée au paiement. Vérifiez donc ces détails avant de payer.
+Mettez-vous d’accord avec le loueur sur le transport et l’installation avant de payer.
 
 ## N'oubliez pas le reste
 

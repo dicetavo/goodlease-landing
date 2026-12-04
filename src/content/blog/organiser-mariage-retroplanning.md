@@ -55,7 +55,7 @@ C'est le moment de réserver ce qui part vite pendant la saison, de mai à septe
 - **La décoration** : arche de cérémonie, backdrop, murs de fleurs, chandeliers.
 - **Le photobooth**, souvent réservé tôt pour les samedis de juin.
 
-Sur GoodLease, vous voyez dans chaque annonce les dates ouvertes par le loueur. Sur une date ouverte, la réservation est confirmée au paiement.
+Sur GoodLease, vous voyez dans chaque annonce les dates ouvertes par le loueur. Avant d’inscrire un prestataire au planning du jour J, vérifiez que sa réservation apparaît comme confirmée dans l’application.
 
 ## 4 à 2 mois avant : le mobilier et l'art de la table
 
@@ -73,7 +73,7 @@ Un mois avant, reprenez chaque réservation et confirmez trois choses avec chaqu
 2. **Les accessoires** : câbles, pieds d'enceinte, rallonges, sacs de transport.
 3. **L'heure de retour**, en pensant que le lendemain d'un mariage est rarement matinal.
 
-La semaine du mariage, testez le son et les lumières dès la remise, et prenez des photos du matériel. Faites de même au retour : c'est ce qui permet de libérer le dépôt de garantie sans discussion.
+La semaine du mariage, testez le son et les lumières dès la remise, et prenez des photos du matériel. Faites de même au retour pour pouvoir comparer l’état du matériel avec le loueur.
 
 ## Les erreurs qui coûtent cher
 

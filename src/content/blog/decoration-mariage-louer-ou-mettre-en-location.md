@@ -66,7 +66,7 @@ Prenons une décoration simple pour 100 invités : une arche, 12 chandeliers pou
 4. **Dépôt de garantie** : c'est une empreinte bancaire, pas un débit. Elle est libérée si la pièce revient dans l'état convenu.
 5. **Retour** : faut-il retirer vos propres fleurs, rubans ou étiquettes avant de rendre ?
 
-Posez ces questions dans la messagerie. Sur une date ouverte par le loueur, la réservation est confirmée au paiement : vérifiez tout avant de payer.
+Posez ces questions au loueur avant de réserver, surtout si la livraison ou le montage conditionne votre choix.
 
 ## Votre déco de mariage dort ? Mettez-la en location
 
@@ -79,10 +79,10 @@ Vous vous êtes mariés en 2025 ou en 2026 et votre décoration est rangée dans
 1. **Faites l'inventaire** et regroupez par lots : « 12 chandeliers or », « 30 housses blanches ».
 2. **Prenez de vraies photos**, à la lumière du jour, avec une vue d'ensemble et un détail.
 3. **Fixez votre prix et votre caution** en regardant les annonces comparables de la métropole.
-4. **Ouvrez vos dates.** Sur une date ouverte, la réservation est confirmée au paiement du locataire, sans validation de votre part : gardez votre calendrier à jour.
+4. **Ouvrez vos dates.** Bloquez aussi le temps de démontage et de nettoyage avant de proposer la pièce à un autre couple.
 5. **Précisez le retrait** : chez vous, livraison possible ou non, horaires.
 
-L'annonce est gratuite. GoodLease prend une commission de 5 % du loyer, avec un minimum de 2 € par location. Ce que vous en tirez dépend de vos tarifs et des dates que vous ouvrez. Ces revenus se déclarent dès le premier euro : régime micro-BIC avec un abattement de 50 %, et immatriculation si les locations deviennent régulières.
+L'annonce est gratuite. GoodLease prend une commission de 5 % du loyer, avec un minimum de 2 € par location. Ce que vous en tirez dépend de vos tarifs et des dates que vous ouvrez. Les recettes de location sont à déclarer. Le régime applicable dépend de votre situation. Les impôts détaillent les démarches pour une location occasionnelle ou régulière sur [impots.gouv.fr](https://www.impots.gouv.fr/professionnel/questions/je-mets-en-location-ma-voiture-un-outil-ou-un-bien-divers-sur-un-site).
 
 Vous pouvez commencer depuis la page [Mettre mon matériel en location](/louer-son-materiel/). Le fonctionnement des deux côtés est détaillé dans [Location de matériel entre particuliers : comment ça marche ?](/blog/location-materiel-entre-particuliers/).
 

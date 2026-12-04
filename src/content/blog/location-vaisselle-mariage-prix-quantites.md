@@ -74,11 +74,11 @@ vous pouvez les mettre en location. **Traiteurs et organisateurs** : votre stock
 
 Quelques conseils pour une annonce de vaisselle :
 
-1. **Vendez par lots** : « 50 assiettes plates blanches », « 100 flûtes ». Indiquez le nombre exact.
+1. **Proposez la location par lots** : « 50 assiettes plates blanches », « 100 flûtes ». Indiquez le nombre exact.
 2. **Précisez le lavage** : rendue propre ou non, avec ou sans supplément.
 3. **Fixez une caution adaptée** et indiquez le prix d'une pièce cassée dans la description.
 4. **Fournissez les caisses** de transport : c'est ce qui évite la casse.
-5. **Ouvrez vos dates** : sur une date ouverte, la réservation est confirmée au paiement du locataire.
+5. **Ouvrez vos dates** en gardant le temps nécessaire au lavage et au contrôle des pièces entre deux locations.
 
 L'annonce est gratuite. Vous fixez votre prix et votre caution. Ce que vous en tirez dépend de vos tarifs et des dates que vous ouvrez. Ces revenus se déclarent dès le premier euro. Pour publier, passez par la page [Mettre mon matériel en location](/louer-son-materiel/).
 
@@ -96,7 +96,7 @@ Le dépôt de garantie est une empreinte bancaire, libérée si tout revient dan
 Pour un repas en trois temps : 300 assiettes (100 par service), plus 10 % de marge, soit environ 330.
 
 **Combien de verres par invité pour un mariage ?**
-Comptez 4 à 5 verres par invité sur la journée : un verre à eau, un ou deux verres à vin, une flûte, et deux verres pour le vin d'honneur.
+Si vous changez de verres après le vin d’honneur, comptez 5 à 6 verres par invité avant la marge de casse. Cela comprend deux verres au vin d’honneur, puis un verre à eau, un ou deux verres à vin et une flûte au dîner. Réduisez ce total si certains verres sont lavés et réutilisés.
 
 **Faut-il rendre la vaisselle lavée ?**
 Cela dépend du loueur. Vérifiez-le avant de réserver, et demandez le supplément éventuel pour le lavage.
