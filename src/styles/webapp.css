@@ -505,6 +505,10 @@
   .detail-book .app-primary { @apply px-3 text-xs; }
   .auth-dialog, .wizard-dialog, .booking-dialog, .generic-dialog { @apply p-6; }
   .app-dialog { @apply max-h-[90vh] w-[calc(100vw-1.25rem)] rounded-[20px]; }
+  /* In-app browsers (Facebook, Instagram) count their toolbars in vh: use the visible height. */
+  .app-dialog { max-height: 90dvh; }
+  .auth-dialog form { @apply gap-3; }
+  .auth-dialog form button[type=submit] { position: sticky; bottom: 0; box-shadow: 0 -12px 0 #fff, 0 24px 0 #fff; }
   .social-profile-toolbar { @apply mb-3; }
   .profile-back-link, .profile-toolbar-share { @apply px-2 text-xs; }
   .profile-toolbar-share > span:not(.app-icon) { @apply sr-only; }

@@ -403,6 +403,20 @@ export function mountGoodLeaseWebApp() {
     const dialog = $<HTMLDialogElement>(selector);
     if (dialog && !dialog.open) dialog.showModal();
   }
+  // Funnel steps before the backend sign_up: opened → first input → code requested.
+  let registerStarted = false;
+  function openRegisterDialog() {
+    const dialog = $<HTMLDialogElement>('#register-dialog');
+    if (!dialog || dialog.open) return;
+    registerStarted = false;
+    openDialog('#register-dialog');
+    trackEvent('sign_up_form_opened', { method: 'email' });
+  }
+  $<HTMLFormElement>('#register-form')?.addEventListener('input', () => {
+    if (registerStarted) return;
+    registerStarted = true;
+    trackEvent('sign_up_form_started', { method: 'email' });
+  });
   document.querySelectorAll<HTMLDialogElement>('dialog').forEach((dialog) => {
     dialog.querySelector('[data-close]')?.addEventListener('click', () => dialog.close());
     if (dialog.id === 'social-profile-dialog') dialog.addEventListener('cancel', (event) => event.preventDefault());
@@ -1012,7 +1026,7 @@ export function mountGoodLeaseWebApp() {
     if (action === 'cashout') void openCashout();
     if (action === 'forgot') void forgotPassword();
     if (action === 'login') openDialog('#auth-dialog');
-    if (action === 'register') { $<HTMLDialogElement>('#auth-dialog')?.close(); openDialog('#register-dialog'); }
+    if (action === 'register') { $<HTMLDialogElement>('#auth-dialog')?.close(); openRegisterDialog(); }
     if (action === 'share-profile' && currentClient) void share('profil', String(currentClient.id), clientName(currentClient));
     if (action === 'logout') void logout();
     if (action === 'native-feature') nativeOnly('Disponible dans l’app mobile', 'Ce parcours utilise les fonctions sécurisées du téléphone et reste accessible dans l’app GoodLease.');
@@ -1177,6 +1191,7 @@ export function mountGoodLeaseWebApp() {
       pendingRegistrationEmail = String(values.email || '').trim();
       pendingDeclaredSource = declaredSourceCode(declaredSource);
       await api('auth/register/request', { method: 'POST', body: JSON.stringify(values) }, false);
+      trackEvent('sign_up_code_requested', { method: 'email' });
       $<HTMLElement>('#verify-email')!.textContent = pendingRegistrationEmail;
       $<HTMLDialogElement>('#register-dialog')!.close(); openDialog('#verify-dialog');
     } catch (caught) {
@@ -1601,6 +1616,6 @@ export function mountGoodLeaseWebApp() {
 
   const initialRoute = location.hash.slice(1);
   if (initialRoute && $(`[data-view="${CSS.escape(initialRoute)}"]`)) navigate(initialRoute);
-  if (new URLSearchParams(location.search).get('inscription') === '1' && !token()) { $<HTMLDialogElement>('#auth-dialog')?.close(); openDialog('#register-dialog'); }
+  if (new URLSearchParams(location.search).get('inscription') === '1' && !token()) { $<HTMLDialogElement>('#auth-dialog')?.close(); openRegisterDialog(); }
   void initialize();
 }

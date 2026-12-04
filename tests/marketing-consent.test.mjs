@@ -188,6 +188,17 @@ test('un clic vers le store conserve web comme origine ; les conversions serveur
   assert.equal(app.win.fbq, undefined);
 });
 
+test('les étapes du formulaire d’inscription partent vers GA4 sans aucune donnée saisie', () => {
+  const app = browser(); app.save(true, false);
+  for (const name of ['sign_up_form_opened', 'sign_up_form_started', 'sign_up_code_requested']) {
+    assert.equal(app.api.trackEvent(name, { method: 'email', email: 'private@example.invalid' }), true);
+    const event = app.win.dataLayer.find((entry) => entry[0] === 'event' && entry[1] === name);
+    assert.equal(event[2].method, 'email'); assert.equal(event[2].platform, 'web');
+  }
+  assert.ok(!JSON.stringify(app.win.dataLayer).includes('private@example.invalid'));
+  assert.equal(app.win.fbq, undefined, 'Sans accord marketing, rien ne part vers Meta');
+});
+
 test('GTM garde deux finalités indépendantes et les contextes backend, sans double chargement', () => {
   const app = browser({ ...options, gtmId: 'GTM-TEST123' });
   app.save(true, false);

@@ -37,7 +37,8 @@ export function googleConsent(preferences: Pick<ConsentPreferences, 'analytics' 
   };
 }
 
-const events = new Set(['view_item', 'search', 'sign_up', 'listing_published', 'app_store_click', 'booking_app_handoff']);
+const events = new Set(['view_item', 'search', 'sign_up', 'listing_published', 'app_store_click', 'booking_app_handoff',
+  'sign_up_form_opened', 'sign_up_form_started', 'sign_up_code_requested']);
 const publicText = (value: unknown, max = 100) => typeof value === 'string' && !/@|https?:|\b\d{5,}\b/i.test(value) ? value.trim().slice(0, max) : undefined;
 
 /** Explicit event allowlist: no e-mail, account DTO, street, GPS or raw search input. */
