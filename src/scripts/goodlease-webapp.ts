@@ -139,6 +139,12 @@ export function mountGoodLeaseWebApp() {
 
   const $ = <T extends Element>(selector: string) => document.querySelector<T>(selector);
   const googleClientId = root.dataset.googleClientId || '';
+  const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const android = /Android/i.test(navigator.userAgent);
+  const nativeCatalog = $<HTMLAnchorElement>('#open-discovery-app')!;
+  nativeCatalog.hidden = !ios && !android;
+  if (android) nativeCatalog.href = `intent://decouvrir#Intent;scheme=goodlease;package=com.goodlease.app;S.browser_fallback_url=${encodeURIComponent(PLAY_STORE_URL)};end`;
+  $<HTMLElement>('#ios-account')!.hidden = !ios;
   const fallbackListings: Listing[] = JSON.parse(root.dataset.demoListings || '[]').map((item: Listing) => ({
     ...item,
     isDemo: true,
@@ -911,6 +917,7 @@ export function mountGoodLeaseWebApp() {
   }
 
   function updateAuth() {
+    $<HTMLButtonElement>('#explore-signup')!.hidden = Boolean(token());
     const button = $<HTMLButtonElement>('#auth-button')!;
     $<HTMLElement>('#auth-button-label')!.textContent = token()
       ? session.username || currentClient?.username || 'Mon compte'
@@ -1047,9 +1054,7 @@ export function mountGoodLeaseWebApp() {
     const detailElement = target.closest<HTMLElement>('[data-detail]');
     if (detailElement?.dataset.detail) {
       event.preventDefault();
-      const id = detailElement.dataset.detail;
-      if (isMobileBrowser() && /^\d+$/.test(id)) openNativeApp('annonce', id, () => void showDetail(id));
-      else void showDetail(id);
+      void showDetail(detailElement.dataset.detail);
       return;
     }
     const detailPhotoElement = target.closest<HTMLElement>('[data-detail-photo]');

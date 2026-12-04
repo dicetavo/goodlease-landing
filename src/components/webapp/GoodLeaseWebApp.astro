@@ -1,7 +1,7 @@
 ---
 import Logo from '../Logo.astro';
 import SiteAssistant from '../SiteAssistant.astro';
-import { auth } from '../../config';
+import { auth, stores } from '../../config';
 import { listingCategoryChildren, rootListingCategories } from '../../category-labels';
 import { declaredSources } from '../../declared-sources';
 import enceinte from '../../assets/annonces/enceinte.png';
@@ -60,6 +60,11 @@ const listingFormCategories = rootListingCategories.flatMap((parent) => [
         <div class="welcome-row">
           <div><p class="app-kicker">La location simple et sûre</p><h1>De quoi avez-vous besoin ?</h1><p>Du matériel près de chez vous, disponible aux bonnes dates.</p></div>
           <div class="service-state"><span></span><strong>Marketplace en ligne</strong><small id="data-mode">Connexion au catalogue…</small></div>
+        </div>
+
+        <div class="mb-5 flex flex-wrap items-center gap-3">
+          <button type="button" class="app-secondary" data-action="register" id="explore-signup">Créer un compte</button>
+          <a id="open-discovery-app" class="font-semibold text-sm text-primary" href="goodlease://decouvrir" hidden>Ouvrir GoodLease</a>
         </div>
 
         <form id="search-form" class="search-panel">
@@ -145,6 +150,10 @@ const listingFormCategories = rootListingCategories.flatMap((parent) => [
     <h2 id="auth-title">Connectez-vous</h2>
     <p id="auth-intro">Retrouvez vos réservations, annonces et messages.</p>
     <div id="auth-error" class="form-error" role="alert" hidden></div>
+    <div id="ios-account" class="mb-3" hidden>
+      <a class="app-primary wide" href="goodlease://compte">Utiliser Apple dans l’app GoodLease</a>
+      <p class="mt-2 text-sm">Dans GoodLease, choisissez « Continuer avec Apple » dans votre compte. <a class="underline" href={stores.appStore}>Télécharger sur l’App Store</a></p>
+    </div>
     <div id="google-auth">
       <div id="google-signin-button" class="google-signin" aria-label="Continuer avec Google">
         <span>Chargement de Google…</span>
