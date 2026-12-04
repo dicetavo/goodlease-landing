@@ -1,7 +1,7 @@
 ---
 import Logo from '../Logo.astro';
 import SiteAssistant from '../SiteAssistant.astro';
-import { auth, stores } from '../../config';
+import { auth } from '../../config';
 import { listingCategoryChildren, rootListingCategories } from '../../category-labels';
 import { declaredSources } from '../../declared-sources';
 import enceinte from '../../assets/annonces/enceinte.png';
@@ -139,44 +139,7 @@ const listingFormCategories = rootListingCategories.flatMap((parent) => [
   <nav class="mobile-tabbar" aria-label="Navigation mobile"><button class="is-active" data-route="explorer"><span class="app-icon icon-explore" aria-hidden="true"></span>Explorer</button><button data-route="annonces"><span class="app-icon icon-my-ads" aria-hidden="true"></span>Annonces</button><button data-action="new-listing"><span class="app-icon icon-add" aria-hidden="true"></span>Ajouter</button><button data-route="messages"><span class="app-icon icon-messages" aria-hidden="true"></span>Messages</button><button data-route="profil"><span class="app-icon icon-account" aria-hidden="true"></span>Compte</button></nav>
 
   <dialog id="detail-dialog" class="app-dialog detail-dialog"><button class="dialog-close" data-close aria-label="Fermer">×</button><div id="detail-content"></div></dialog>
-  <dialog id="auth-dialog" class="app-dialog auth-dialog" aria-labelledby="auth-title">
-    <button class="dialog-close" data-close aria-label="Fermer">×</button>
-    <img src="/icon-192.png" alt="" />
-    <h2 id="auth-title">Connectez-vous</h2>
-    <p id="auth-intro">Retrouvez vos réservations, annonces et messages.</p>
-    <div id="auth-error" class="form-error" role="alert" hidden></div>
-    <div id="ios-account" class="mb-3" hidden>
-      <a class="app-primary wide" href="goodlease://compte">Continuer avec Apple dans GoodLease</a>
-      <p class="mt-2 text-sm"><a class="underline" href={stores.appStore}>Installer GoodLease sur iPhone</a></p>
-    </div>
-    <div id="google-auth">
-      <div id="google-signin-button" class="google-signin" aria-label="Continuer avec Google">
-        <span>Chargement de Google…</span>
-      </div>
-    </div>
-    <div id="social-browser-help" class="mb-3 rounded-xl bg-canvas p-4 text-sm" hidden>
-      <strong>Continuer avec Google</strong>
-      <a id="android-google-browser" class="app-primary wide mt-2" hidden>Ouvrir dans Chrome pour continuer avec Google</a>
-      <p class="my-2">Dans le menu <b>⋯</b> de cette page, choisissez « Ouvrir dans le navigateur ». Vous pouvez aussi copier le lien et l’ouvrir dans Safari ou Chrome.</p>
-      <button type="button" class="social-button" id="copy-auth-link">Copier le lien</button>
-      <span id="copy-auth-status" role="status"></span>
-    </div>
-    <div class="dialog-separator"><span>ou</span></div>
-    <div id="auth-email-login">
-      <form id="auth-form">
-        <label>E-mail ou identifiant<input name="identifier" autocomplete="username" required /></label>
-        <label>Mot de passe<input name="password" type="password" autocomplete="current-password" required /></label>
-        <button class="app-primary wide" type="submit">Se connecter</button>
-      </form>
-      <button class="text-button" data-action="forgot">Mot de passe oublié ?</button>
-      <button class="social-button" data-action="register">Créer un compte GoodLease</button>
-    </div>
-    <div id="auth-email-signup" hidden>
-      <button class="social-button" data-action="register-email">Continuer avec mon e-mail</button>
-      <button class="text-button" data-action="login">J’ai déjà un compte</button>
-    </div>
-    <p class="legal-consent">En continuant, vous acceptez les <a href="/cgs/">CGS</a> et la <a href="/confidentialite/">politique de confidentialité</a>.</p>
-  </dialog>
+  <dialog id="auth-dialog" class="app-dialog auth-dialog"><button class="dialog-close" data-close aria-label="Fermer">×</button><img src="/icon-192.png" alt="" /><p class="app-kicker">Bienvenue sur GoodLease</p><h2>Connectez-vous</h2><p>Retrouvez vos réservations, annonces et messages.</p><div id="auth-error" class="form-error" hidden></div><div id="google-signin-button" class="google-signin" aria-label="Connexion avec Google"><span>Chargement de Google…</span></div><div class="dialog-separator"><span>ou avec votre e-mail</span></div><form id="auth-form"><label>E-mail ou identifiant<input name="identifier" autocomplete="username" required /></label><label>Mot de passe<input name="password" type="password" autocomplete="current-password" required /></label><button class="app-primary wide" type="submit">Se connecter</button></form><button class="text-button" data-action="forgot">Mot de passe oublié ?</button><button class="social-button" data-action="register">Créer un compte GoodLease</button><p class="legal-consent">En continuant, vous acceptez les <a href="/cgs/">CGS</a> et la <a href="/confidentialite/">politique de confidentialité</a>.</p></dialog>
   <dialog id="social-profile-dialog" class="app-dialog auth-dialog"><p class="app-kicker">Dernière étape</p><h2>Choisissez votre nom public</h2><p>Il sera visible sur vos annonces et dans vos échanges GoodLease.</p><form id="social-profile-form"><label>Nom d’utilisateur<input name="username" autocomplete="nickname" minlength="3" maxlength="30" required /></label><label>Comment avez-vous connu GoodLease ?<select name="declaredSource"><option value="">Choisir (facultatif)</option>{declaredSources.map((source) => <option value={source.code}>{source.label}</option>)}</select></label><div id="social-profile-error" class="form-error" hidden></div><button class="app-primary wide" type="submit">Terminer mon inscription</button></form></dialog>
   <dialog id="register-dialog" class="app-dialog auth-dialog"><button class="dialog-close" data-close aria-label="Fermer">×</button><p class="app-kicker">Nouveau compte</p><h2>Créer votre compte</h2><p>Nous vérifions votre adresse e-mail avant l’activation.</p><form id="register-form"><label>Nom d’utilisateur<input name="username" autocomplete="nickname" required /></label><label>E-mail<input name="email" type="email" autocomplete="email" required /></label><label>Téléphone<input name="phone" type="tel" autocomplete="tel" required /></label><label>Date de naissance<input name="birthDate" type="date" autocomplete="bday" required /></label><label>Mot de passe<input name="password" type="password" autocomplete="new-password" minlength="8" required /></label><label>Comment avez-vous connu GoodLease ?<select name="declaredSource"><option value="">Choisir (facultatif)</option>{declaredSources.map((source) => <option value={source.code}>{source.label}</option>)}</select></label><div id="register-error" class="form-error" hidden></div><button class="app-primary wide" type="submit">Recevoir mon code</button></form><p class="legal-consent">En créant un compte, vous acceptez les <a href="/cgs/">CGS</a> et la <a href="/confidentialite/">politique de confidentialité</a>.</p></dialog>
   <dialog id="verify-dialog" class="app-dialog auth-dialog"><button class="dialog-close" data-close aria-label="Fermer">×</button><p class="app-kicker">Vérification</p><h2>Consultez votre e-mail</h2><p>Saisissez le code à 4 chiffres envoyé à <strong id="verify-email"></strong>.</p><form id="verify-form"><label>Code de vérification<input name="code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="one-time-code" required /></label><div id="verify-error" class="form-error" hidden></div><button class="app-primary wide" type="submit">Activer mon compte</button></form></dialog>
