@@ -3,16 +3,17 @@
   Cache-Control: public, max-age=3600
   X-Content-Type-Options: nosniff
 
+# Google Identity verifies the HTTPS origin. Never send the page path or query.
 /app
   X-Frame-Options: DENY
   Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; object-src 'none'
-  Referrer-Policy: no-referrer
+  Referrer-Policy: strict-origin
   X-Content-Type-Options: nosniff
 
 /app/*
   X-Frame-Options: DENY
   Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; object-src 'none'
-  Referrer-Policy: no-referrer
+  Referrer-Policy: strict-origin
   X-Content-Type-Options: nosniff
 
 /sw.js
