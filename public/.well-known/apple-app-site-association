@@ -7,8 +7,6 @@
           "53A3WSX234.com.goodlease.app"
         ],
         "components": [
-          { "/": "/inscription/" },
-          { "/": "/inscription" },
           {
             "/": "/annonce/*",
             "comment": "Ouvre une annonce partagee dans l'app GoodLease."

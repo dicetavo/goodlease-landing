@@ -251,14 +251,6 @@ const gaEvent = (app, name = 'app_store_click') => app.win.dataLayer.find(e => e
 const storedChoice = app => app.writes.findLast(w => w.key === 'goodlease:consent:v1').value;
 const loadGtm = app => { app.win.goodleaseGtm.loadAnalytics(); app.win.goodleaseGtm.loadMarketing(); app.win.goodleaseGtm.flush(); };
 
-test('le refus du suivi conserve le parcours inscription de la publicité sans identifiant publicitaire', () => {
-  const signup = browser(gtmOptions, undefined, { href: 'https://goodlease.fr/app/?inscription=1&fbclid=Meta123#annonces' });
-  signup.save(false, false);
-  assert.equal(signup.win.location.href, 'https://goodlease.fr/app/?inscription=1#annonces');
-  const reload = browser(gtmOptions, storedChoice(signup), { href: signup.win.location.href });
-  assert.equal(reload.win.location.href, signup.win.location.href);
-});
-
 test('UTM et IDs consentis traversent les pages internes jusqu’au lien Google Play, sans click ID ni prolonger le TTL', () => {
   const entry = browser(gtmOptions, undefined, { href: campaignUrl });
   assert.equal(entry.session.size, 0); entry.save(true, true);
