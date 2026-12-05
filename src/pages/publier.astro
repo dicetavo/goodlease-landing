@@ -1,0 +1,20 @@
+---
+import AppLayout from '../layouts/AppLayout.astro';
+import GoodLeaseWebApp from '../components/webapp/GoodLeaseWebApp.astro';
+import { stores } from '../config';
+---
+
+<AppLayout title="Publier mon annonce">
+  <style is:inline>
+    .webapp:not([data-mounted]) { display: none; }
+    body:has(.webapp[data-mounted]) .publication-loading { display: none; }
+  </style>
+  <p class="publication-loading px-4 py-6 text-muted" role="status">Ouverture de GoodLease…</p>
+  <noscript>
+    <style is:inline>.publication-loading { display: none; }</style>
+    <p>Pour publier, activez JavaScript ou ouvrez GoodLease sur votre téléphone.</p>
+    <p><a href="goodlease://publier">Ouvrir GoodLease</a>. Dans GoodLease, touchez <strong>+</strong> pour publier.</p>
+    <p><a href={stores.appStore}>Ouvrir ou installer sur l’App Store</a> · <a href={stores.playStore}>Ouvrir ou installer sur Google Play</a></p>
+  </noscript>
+  <GoodLeaseWebApp />
+</AppLayout>

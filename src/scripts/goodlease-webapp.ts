@@ -1,10 +1,12 @@
 import { trackEvent } from './marketing-consent.ts';
+import { androidPublicationIntent } from './marketing-attribution.ts';
 import { webAnalyticsHeaders, identifyWebAnalytics } from './web-analytics-context.ts';
 import { webMarketingHeaders } from './web-marketing-context.ts';
 import { catalogueImageUrl } from '../server/catalogue-image.ts';
 import { listingCategoryById, listingCategoryNames, listingCategoryIncludes, rootListingCategoryId } from '../category-labels.ts';
 import { normalizeListingCity } from '../listing-location.ts';
 import { declaredSourceCode, type DeclaredSource } from '../declared-sources.ts';
+import { appleAuthorizationUrl, takeAppleReply, APPLE_PENDING, APPLE_REPLY } from './apple-publication.ts';
 
 type JsonRecord = Record<string, unknown>;
 
@@ -151,6 +153,11 @@ export function mountGoodLeaseWebApp() {
   let catalogBase: Listing[] = [];
   let hasLiveCatalogBase = false;
   let wizardStep = 1;
+  const publicationPath = /^\/publier\/?$/.test(location.pathname);
+  let publishPending = publicationPath || new URLSearchParams(location.search).get('publier') === '1';
+  const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const android = /Android/i.test(navigator.userAgent);
+  const embeddedMeta = /Instagram|FBAN\/|FBAV\/|FB_IAB|FBIOS/i.test(navigator.userAgent);
   let activeCategoryId = 0;
   let selectedListing: Listing | null = null;
   let currentClient: Client | null = null;
@@ -287,7 +294,7 @@ export function mountGoodLeaseWebApp() {
       for (const [name, value] of Object.entries({ ...analytics, ...webMarketingHeaders() })) headers.set(name, value);
     }
     if (!(options.body instanceof FormData) && options.body !== undefined) headers.set('Content-Type', 'application/json');
-    const anonymousAuthRoute = /^auth\/(?:login|refresh|forgot-password|register\/|google\/login)/.test(path);
+    const anonymousAuthRoute = /^auth\/(?:login|refresh|forgot-password|register\/|google\/login|apple\/web\/)/.test(path);
     if (token() && !anonymousAuthRoute) headers.set('Authorization', `Bearer ${token()}`);
     const response = await fetch(`/api/app/${path.replace(/^\//, '')}`, { ...options, headers });
     const raw = await response.text();
@@ -399,15 +406,105 @@ export function mountGoodLeaseWebApp() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  function displayPublicationLogin(visible: boolean) {
+    const dialog = $<HTMLDialogElement>('#auth-dialog')!;
+    if (visible) dialog.dataset.mode = 'publish';
+    else delete dialog.dataset.mode;
+    $<HTMLElement>('#publish-native')!.hidden = !visible || !(ios || android);
+    $<HTMLElement>('#publish-ios-store')!.hidden = !ios;
+    $<HTMLElement>('#publish-android-store')!.hidden = !android;
+    $<HTMLElement>('#publish-apple')!.hidden = !visible || android;
+    $<HTMLElement>('#google-auth')!.hidden = visible && embeddedMeta;
+    $<HTMLElement>('#publish-external')!.hidden = !(visible && embeddedMeta);
+    if (visible && android) {
+      const store = $<HTMLAnchorElement>('#publish-android-store')!.href;
+      const openApp = $<HTMLAnchorElement>('#publish-open-app')!;
+      openApp.dataset.playFallback = store;
+      openApp.href = androidPublicationIntent(store);
+      $<HTMLAnchorElement>('#publish-chrome')!.href = `intent://${location.host}/app/?publier=1#Intent;scheme=${location.protocol.slice(0, -1)};package=com.android.chrome;end`;
+    }
+    const externalBrowser = $<HTMLAnchorElement>('#publish-chrome')!;
+    if (visible && ios && location.protocol === 'https:') {
+      externalBrowser.href = `x-safari-https://${location.host}/app/?publier=1`;
+      externalBrowser.textContent = 'Continuer avec Google dans Safari';
+    }
+    externalBrowser.hidden = !(android || (ios && location.protocol === 'https:'));
+    syncSocialConsent();
+  }
+
+  function clearPublishIntent() {
+    if (!publishPending) return;
+    publishPending = false;
+    sessionStorage.removeItem(APPLE_PENDING);
+    sessionStorage.removeItem(APPLE_REPLY);
+    const url = new URL(location.href);
+    if (publicationPath) url.pathname = '/app/';
+    url.searchParams.delete('publier');
+    if (!token() && url.hash === '#annonces') url.hash = '';
+    history.replaceState(history.state, '', url.href);
+    displayPublicationLogin(false);
+  }
+
+  function resumePublication() {
+    if (!publishPending || !token()) return;
+    if (session.needsUsername) { openDialog('#social-profile-dialog'); return; }
+    clearPublishIntent();
+    if (root.dataset.activeView !== 'annonces') navigate('annonces');
+    handleAction('new-listing');
+  }
+
   function openDialog(selector: string) {
     const dialog = $<HTMLDialogElement>(selector);
-    if (dialog && !dialog.open) dialog.showModal();
+    if (dialog && !dialog.open) {
+      if (['#register-dialog', '#verify-dialog', '#social-profile-dialog'].includes(selector)) {
+        if (publishPending) dialog.dataset.mode = 'publish';
+        else delete dialog.dataset.mode;
+      }
+      dialog.showModal();
+      if (selector === '#auth-dialog' && publishPending) {
+        const title = $<HTMLElement>('#auth-title')!;
+        title.tabIndex = -1;
+        title.focus({ preventScroll: true });
+      }
+      if (selector === '#auth-dialog' && !(publishPending && embeddedMeta)) setupGoogleSignIn();
+    }
   }
+  // Funnel steps before the backend sign_up: opened → first input → code requested.
+  let registerStarted = false;
+  function openRegisterDialog() {
+    const dialog = $<HTMLDialogElement>('#register-dialog');
+    if (!dialog || dialog.open) return;
+    registerStarted = false;
+    openDialog('#register-dialog');
+    trackEvent('sign_up_form_opened', { method: 'email' });
+  }
+  $<HTMLFormElement>('#register-form')?.addEventListener('input', () => {
+    if (registerStarted) return;
+    registerStarted = true;
+    trackEvent('sign_up_form_started', { method: 'email' });
+  });
   document.querySelectorAll<HTMLDialogElement>('dialog').forEach((dialog) => {
-    dialog.querySelector('[data-close]')?.addEventListener('click', () => dialog.close());
-    if (dialog.id === 'social-profile-dialog') dialog.addEventListener('cancel', (event) => event.preventDefault());
+    const dismiss = () => {
+      if (dialog.id === 'social-profile-dialog') return;
+      dialog.close();
+      if (!publishPending) return;
+      if (dialog.id === 'verify-dialog') { openRegisterDialog(); return; }
+      if (dialog.id === 'register-dialog') { openDialog('#auth-dialog'); return; }
+      if (dialog.id === 'auth-dialog') {
+        clearPublishIntent();
+        if (publicationPath) {
+          if (document.referrer && new URL(document.referrer).origin === location.origin && new URL(document.referrer).pathname === '/louer-son-materiel/') history.back();
+          else location.replace('/louer-son-materiel/');
+        }
+      }
+    };
+    dialog.addEventListener('cancel', (event) => { event.preventDefault(); dismiss(); });
+    dialog.querySelector('[data-close]')?.addEventListener('click', dismiss);
     dialog.addEventListener('click', (event) => {
-      if (event.target === dialog && dialog.id !== 'social-profile-dialog') dialog.close();
+      if (event.target === dialog) {
+        const rect = dialog.getBoundingClientRect();
+        if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dismiss();
+      }
     });
     if (dialog.id === 'generic-dialog') dialog.addEventListener('close', () => dialog.classList.remove('profile-dialog'));
   });
@@ -1012,7 +1109,13 @@ export function mountGoodLeaseWebApp() {
     if (action === 'cashout') void openCashout();
     if (action === 'forgot') void forgotPassword();
     if (action === 'login') openDialog('#auth-dialog');
-    if (action === 'register') { $<HTMLDialogElement>('#auth-dialog')?.close(); openDialog('#register-dialog'); }
+    if (action === 'register') {
+      const email = $<HTMLInputElement>('#register-form input[name=email]')!;
+      const identifier = $<HTMLInputElement>('#auth-form input[name=identifier]')!.value.trim();
+      if (!email.value && identifier.includes('@')) email.value = identifier;
+      $<HTMLDialogElement>('#auth-dialog')?.close();
+      openRegisterDialog();
+    }
     if (action === 'share-profile' && currentClient) void share('profil', String(currentClient.id), clientName(currentClient));
     if (action === 'logout') void logout();
     if (action === 'native-feature') nativeOnly('Disponible dans l’app mobile', 'Ce parcours utilise les fonctions sécurisées du téléphone et reste accessible dans l’app GoodLease.');
@@ -1086,6 +1189,20 @@ export function mountGoodLeaseWebApp() {
 
   $<HTMLButtonElement>('#auth-button')!.addEventListener('click', () => { if (token()) navigate('profil'); else openDialog('#auth-dialog'); });
 
+  const passwordToggle = $<HTMLButtonElement>('#publish-password-toggle')!;
+  const loginPassword = $<HTMLInputElement>('#auth-password')!;
+  passwordToggle.addEventListener('click', () => {
+    const reveal = loginPassword.type === 'password';
+    loginPassword.type = reveal ? 'text' : 'password';
+    passwordToggle.setAttribute('aria-pressed', String(reveal));
+    passwordToggle.setAttribute('aria-label', reveal ? 'Masquer le mot de passe' : 'Afficher le mot de passe');
+  });
+  $<HTMLDialogElement>('#auth-dialog')!.addEventListener('close', () => {
+    loginPassword.type = 'password';
+    passwordToggle.setAttribute('aria-pressed', 'false');
+    passwordToggle.setAttribute('aria-label', 'Afficher le mot de passe');
+  });
+
   type GoogleIdentityApi = {
     accounts: {
       id: {
@@ -1097,32 +1214,98 @@ export function mountGoodLeaseWebApp() {
 
   const googleIdentity = () => (window as unknown as { google?: GoogleIdentityApi }).google;
 
-  async function handleGoogleCredential(credential?: string) {
-    const container = $<HTMLElement>('#google-signin-button')!;
+  function authError(message: string) {
     const error = $<HTMLElement>('#auth-error')!;
-    if (!credential) { error.textContent = 'Google n’a pas transmis de justificatif de connexion.'; error.hidden = false; return; }
-    container.setAttribute('aria-busy', 'true'); error.hidden = true;
+    error.textContent = message;
+    error.hidden = !message;
+  }
+
+  const terms = $<HTMLInputElement>('#publish-terms')!;
+  function canUseSocialLogin() {
+    if (!publishPending || terms.checked) return true;
+    authError('Acceptez les conditions générales et la politique de confidentialité pour continuer.');
+    terms.focus();
+    return false;
+  }
+  function syncSocialConsent() {
+    const waitingForTerms = publishPending && !terms.checked;
+    $<HTMLElement>('#publish-google-consent')!.hidden = !waitingForTerms;
+    $<HTMLElement>('#google-signin-button')!.hidden = waitingForTerms;
+    if (terms.checked) authError('');
+    if ($<HTMLDialogElement>('#auth-dialog')!.open && !(publishPending && embeddedMeta) && !waitingForTerms) setupGoogleSignIn();
+  }
+  terms.addEventListener('change', syncSocialConsent);
+  $<HTMLButtonElement>('#publish-google-consent')!.addEventListener('click', canUseSocialLogin);
+
+  async function finishSocialLogin(result: unknown) {
+    if (!isRecord(result) || typeof result.token !== 'string' || !result.token) throw new Error('La connexion a échoué. Réessayez.');
+    if (!$<HTMLDialogElement>('#auth-dialog')!.open) return;
+    session = result as Session; saveSession(); updateAuth();
+    $<HTMLDialogElement>('#auth-dialog')!.close();
+    if (session.needsUsername) { openDialog('#social-profile-dialog'); return; }
+    toast('Connexion réussie'); resumePublication(); await loadAccountData(true);
+  }
+
+  const appleButton = $<HTMLButtonElement>('#publish-apple')!;
+  const socialStatus = $<HTMLElement>('#publish-status')!;
+  appleButton.addEventListener('click', async () => {
+    if (!publishPending || !canUseSocialLogin()) return;
+    appleButton.disabled = true;
+    socialStatus.textContent = 'Ouverture de la connexion Apple…';
+    authError('');
     try {
-      const result = await api('auth/google/login', { method: 'POST', body: JSON.stringify({ idToken: credential }) }, false);
-      if (!isRecord(result) || typeof result.token !== 'string') throw new Error('Réponse de connexion Google invalide.');
-      session = result as Session; saveSession(); updateAuth();
-      $<HTMLDialogElement>('#auth-dialog')!.close();
-      if (session.needsUsername === true) openDialog('#social-profile-dialog');
-      else { toast('Connexion Google réussie'); await loadAccountData(true); }
+      const start = await api('auth/apple/web/challenge', { method: 'POST' }, false);
+      if (publishPending && terms.checked && $<HTMLDialogElement>('#auth-dialog')!.open) {
+        location.assign(appleAuthorizationUrl(start, location.origin, sessionStorage));
+      }
+    } catch {
+      authError('La connexion Apple sur le web est momentanément indisponible. Vous pouvez ouvrir GoodLease dans l’app ou continuer par e-mail.');
+    } finally { appleButton.disabled = false; socialStatus.textContent = ''; }
+  });
+
+  async function completeAppleReturn() {
+    try {
+      const reply = takeAppleReply(sessionStorage);
+      if (!reply) return;
+      terms.checked = true; syncSocialConsent();
+      if ('cancelled' in reply) { authError('Connexion Apple annulée.'); return; }
+      appleButton.disabled = true;
+      socialStatus.textContent = 'Connexion en cours…';
+      await finishSocialLogin(await api('auth/apple/web/login', { method: 'POST', body: JSON.stringify(reply) }, false));
     } catch (caught) {
-      error.textContent = caught instanceof Error ? caught.message : 'Connexion Google impossible.';
-      error.hidden = false; openDialog('#auth-dialog');
+      authError(caught instanceof Error ? caught.message : 'La connexion Apple a échoué. Réessayez.');
+    } finally { appleButton.disabled = false; socialStatus.textContent = ''; }
+  }
+
+  async function handleGoogleCredential(credential?: string) {
+    if (!$<HTMLDialogElement>('#auth-dialog')!.open || !canUseSocialLogin()) return;
+    if (!credential) { authError('Google n’a pas transmis de justificatif de connexion. Réessayez.'); return; }
+    const container = $<HTMLElement>('#google-signin-button')!;
+    if (container.getAttribute('aria-busy') === 'true') return;
+    container.setAttribute('aria-busy', 'true'); authError('');
+    try {
+      await finishSocialLogin(await api('auth/google/login', { method: 'POST', body: JSON.stringify({ idToken: credential }) }, false));
+    } catch (caught) {
+      authError(caught instanceof Error ? caught.message : 'Connexion Google impossible.');
     } finally {
       container.removeAttribute('aria-busy');
     }
   }
 
+  let googleRequested = false;
   function setupGoogleSignIn() {
+    if (googleRequested || (publishPending && (!terms.checked || embeddedMeta))) return;
+    googleRequested = true;
     const container = $<HTMLElement>('#google-signin-button')!;
     const showUnavailable = () => {
+      googleRequested = false;
       container.dataset.initialized = 'error';
       container.removeAttribute('aria-busy');
-      container.innerHTML = '<span>Connexion Google momentanément indisponible</span>';
+      const retry = document.createElement('button');
+      retry.type = 'button'; retry.className = 'text-button';
+      retry.textContent = 'Réessayer la connexion Google';
+      retry.addEventListener('click', setupGoogleSignIn, { once: true });
+      container.replaceChildren(retry);
     };
     if (!googleClientId) { showUnavailable(); return; }
     const initialize = () => {
@@ -1132,20 +1315,23 @@ export function mountGoodLeaseWebApp() {
         container.setAttribute('aria-busy', 'true');
         google.accounts.id.initialize({ client_id: googleClientId, callback: (response) => void handleGoogleCredential(response.credential), ux_mode: 'popup' });
         container.textContent = '';
-        const buttonWidth = Math.min(400, Math.max(240, window.innerWidth - 80));
-        google.accounts.id.renderButton(container, { type: 'standard', theme: 'outline', size: 'large', text: 'continue_with', shape: 'rectangular', width: buttonWidth, locale: 'fr_FR' });
+        const buttonWidth = Math.min(400, Math.floor(container.getBoundingClientRect().width) || window.innerWidth - 40);
+        google.accounts.id.renderButton(container, { type: 'standard', theme: 'outline', size: 'large', text: 'continue_with', shape: 'rectangular', width: buttonWidth, locale: 'fr' });
         container.dataset.initialized = 'true';
         container.removeAttribute('aria-busy');
-        window.setTimeout(() => { if (!container.querySelector('iframe')) showUnavailable(); }, 4000);
+        if (!container.hasChildNodes()) showUnavailable();
       } catch {
         showUnavailable();
       }
     };
     if (googleIdentity()) initialize();
     else {
-      const script = $<HTMLScriptElement>('#google-identity-services');
-      script?.addEventListener('load', initialize, { once: true });
-      script?.addEventListener('error', showUnavailable, { once: true });
+      const script = document.createElement('script');
+      script.src = 'https://accounts.google.com/gsi/client?hl=fr';
+      script.async = true;
+      script.onload = initialize;
+      script.onerror = () => { script.remove(); showUnavailable(); };
+      document.head.append(script);
     }
   }
 
@@ -1160,7 +1346,7 @@ export function mountGoodLeaseWebApp() {
       const result = await api('auth/login', { method: 'POST', body: JSON.stringify(values) }, false);
       if (!isRecord(result) || typeof result.token !== 'string') throw new Error('Réponse de connexion invalide.');
       session = result as Session; saveSession(); updateAuth();
-      $<HTMLDialogElement>('#auth-dialog')!.close(); toast('Connexion réussie'); await loadAccountData(true);
+      $<HTMLDialogElement>('#auth-dialog')!.close(); toast('Connexion réussie'); resumePublication(); await loadAccountData(true);
     } catch (caught) {
       error.textContent = caught instanceof Error ? caught.message : 'Connexion impossible.'; error.hidden = false;
     } finally { submit.disabled = false; submit.textContent = 'Se connecter'; }
@@ -1177,6 +1363,7 @@ export function mountGoodLeaseWebApp() {
       pendingRegistrationEmail = String(values.email || '').trim();
       pendingDeclaredSource = declaredSourceCode(declaredSource);
       await api('auth/register/request', { method: 'POST', body: JSON.stringify(values) }, false);
+      trackEvent('sign_up_code_requested', { method: 'email' });
       $<HTMLElement>('#verify-email')!.textContent = pendingRegistrationEmail;
       $<HTMLDialogElement>('#register-dialog')!.close(); openDialog('#verify-dialog');
     } catch (caught) {
@@ -1197,7 +1384,7 @@ export function mountGoodLeaseWebApp() {
       session = result as Session; saveSession(); updateAuth();
       trackEvent('sign_up', { method: 'email' });
       sendDeclaredSource(pendingDeclaredSource); pendingDeclaredSource = undefined;
-      $<HTMLDialogElement>('#verify-dialog')!.close(); toast('Votre compte est activé'); await loadAccountData(true);
+      $<HTMLDialogElement>('#verify-dialog')!.close(); toast('Votre compte est activé'); resumePublication(); await loadAccountData(true);
     } catch (caught) {
       error.textContent = caught instanceof Error ? caught.message : 'Code invalide ou expiré.'; error.hidden = false;
     } finally { submit.disabled = false; submit.textContent = 'Activer mon compte'; }
@@ -1217,7 +1404,7 @@ export function mountGoodLeaseWebApp() {
       session.username = isRecord(result) && typeof result.username === 'string' ? result.username : username;
       session.needsUsername = false; saveSession(); updateAuth();
       sendDeclaredSource(declaredSource);
-      $<HTMLDialogElement>('#social-profile-dialog')!.close(); toast('Connexion Google réussie'); await loadAccountData(true);
+      $<HTMLDialogElement>('#social-profile-dialog')!.close(); toast('Connexion réussie'); resumePublication(); await loadAccountData(true);
     } catch (caught) {
       error.textContent = caught instanceof Error ? caught.message : 'Ce nom d’utilisateur ne peut pas être utilisé.';
       error.hidden = false;
@@ -1319,7 +1506,9 @@ export function mountGoodLeaseWebApp() {
   }
 
   $<HTMLFormElement>('#listing-form')!.addEventListener('submit', async (event) => {
-    event.preventDefault(); if (!requireAuth()) return;
+    event.preventDefault();
+    if (wizardStep < 4) { wizardNext.click(); return; }
+    if (!requireAuth()) return;
     const form = event.currentTarget as HTMLFormElement;
     const submit = $<HTMLButtonElement>('#wizard-submit')!;
     const formData = new FormData(form);
@@ -1576,7 +1765,7 @@ export function mountGoodLeaseWebApp() {
     const adultLimit = new Date();
     adultLimit.setFullYear(adultLimit.getFullYear() - 18);
     document.querySelectorAll<HTMLInputElement>('input[name=birthDate]').forEach((input) => { input.max = adultLimit.toISOString().slice(0, 10); });
-    updateAuth(); updateWizard(); renderFavorites(); setupGoogleSignIn();
+    updateAuth(); updateWizard(); renderFavorites();
     await loadBoostConfig();
     const boostReturn = new URLSearchParams(location.search).get('boost');
     if (boostReturn === 'success') {
@@ -1600,7 +1789,12 @@ export function mountGoodLeaseWebApp() {
   }
 
   const initialRoute = location.hash.slice(1);
-  if (initialRoute && $(`[data-view="${CSS.escape(initialRoute)}"]`)) navigate(initialRoute);
-  if (new URLSearchParams(location.search).get('inscription') === '1' && !token()) { $<HTMLDialogElement>('#auth-dialog')?.close(); openDialog('#register-dialog'); }
+  if (publishPending) {
+    if (token()) resumePublication();
+    else { displayPublicationLogin(true); openDialog('#auth-dialog'); void completeAppleReturn(); }
+  } else {
+    if (initialRoute && $(`[data-view="${CSS.escape(initialRoute)}"]`)) navigate(initialRoute);
+    if (new URLSearchParams(location.search).get('inscription') === '1' && !token()) { $<HTMLDialogElement>('#auth-dialog')?.close(); openRegisterDialog(); }
+  }
   void initialize();
 }

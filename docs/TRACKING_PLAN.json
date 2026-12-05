@@ -2053,7 +2053,10 @@
       "sign_up",
       "listing_published",
       "app_store_click",
-      "booking_app_handoff"
+      "booking_app_handoff",
+      "sign_up_form_opened",
+      "sign_up_form_started",
+      "sign_up_code_requested"
     ],
     "page_events": {
       "ga4": "page_view",
@@ -2070,7 +2073,8 @@
       "sign_up observe une inscription réellement terminée côté backend ; le code e-mail web ne déclenche plus CompleteRegistration côté navigateur.",
       "booking_app_handoff est un transfert vers l’app, jamais une demande acceptée ni un paiement.",
       "search_term reste exclu sur le web pour préserver les données personnelles ; le rapport natif de termes de recherche n’est pas alimenté.",
-      "app_store_click est un clic, pas une installation ; destination_platform indique iOS/Android."
+      "app_store_click est un clic, pas une installation ; destination_platform indique iOS/Android.",
+      "sign_up_form_opened, sign_up_form_started et sign_up_code_requested mesurent les étapes du formulaire web avant le sign_up backend (ouverture, première saisie, code demandé). Ce ne sont pas des conversions ; aucun champ saisi n’est transmis."
     ],
     "live_reception_scope": [
       "page_view",
