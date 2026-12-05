@@ -262,6 +262,12 @@ const gaEvent = (app, name = 'app_store_click') => app.win.dataLayer.find(e => e
 const storedChoice = app => app.writes.findLast(w => w.key === 'goodlease:consent:v1').value;
 const loadGtm = app => { app.win.goodleaseGtm.loadAnalytics(); app.win.goodleaseGtm.loadMarketing(); app.win.goodleaseGtm.flush(); };
 
+test('le bouton Publier reste fonctionnel après refus du suivi', () => {
+  const app = browser(gtmOptions, undefined, { href: 'https://goodlease.fr/app/?publier=1&utm_source=meta&fbclid=test#annonces' });
+  app.save(false, false);
+  assert.equal(app.win.location.href, 'https://goodlease.fr/app/?publier=1#annonces');
+});
+
 test('UTM et IDs consentis traversent les pages internes jusqu’au lien Google Play, sans click ID ni prolonger le TTL', () => {
   const entry = browser(gtmOptions, undefined, { href: campaignUrl });
   assert.equal(entry.session.size, 0); entry.save(true, true);

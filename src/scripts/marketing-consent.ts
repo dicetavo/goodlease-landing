@@ -147,6 +147,9 @@ export function initMarketingConsent() {
       const value = original.searchParams.get(key);
       if (value && /^(?:annonce|profil|[1-9]\d{0,18})$/.test(value)) safeLocation.searchParams.set(key, value);
     }
+    if (/^\/app\/?$/.test(original.pathname) && original.searchParams.get('publier') === '1') {
+      safeLocation.searchParams.set('publier', '1');
+    }
     if (/^#(?:explorer|favoris|annonces|reservations|messages|portefeuille|notifications|profil)$/.test(original.hash)) safeLocation.hash = original.hash;
     win.history?.replaceState(win.history.state, '', safeLocation.href);
   }

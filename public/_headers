@@ -6,13 +6,13 @@
 /app
   X-Frame-Options: DENY
   Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; object-src 'none'
-  Referrer-Policy: no-referrer
+  Referrer-Policy: strict-origin
   X-Content-Type-Options: nosniff
 
 /app/*
   X-Frame-Options: DENY
   Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; object-src 'none'
-  Referrer-Policy: no-referrer
+  Referrer-Policy: strict-origin
   X-Content-Type-Options: nosniff
 
 /sw.js
