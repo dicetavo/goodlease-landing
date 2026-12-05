@@ -1097,21 +1097,25 @@ export function mountGoodLeaseWebApp() {
 
   const googleIdentity = () => (window as unknown as { google?: GoogleIdentityApi }).google;
 
+  // Google blocks its sign-in inside embedded webviews such as Facebook's and Instagram's browsers.
+  const embeddedBrowser = /FBAN|FBAV|FB_IAB|Instagram|Line\/|; wv\)/i.test(navigator.userAgent);
+
   async function handleGoogleCredential(credential?: string) {
-    const container = $<HTMLElement>('#google-signin-button')!;
-    const error = $<HTMLElement>('#auth-error')!;
+    const fromRegister = Boolean($<HTMLDialogElement>('#register-dialog')?.open);
+    const container = $<HTMLElement>(fromRegister ? '#register-google-button' : '#google-signin-button')!;
+    const error = $<HTMLElement>(fromRegister ? '#register-error' : '#auth-error')!;
     if (!credential) { error.textContent = 'Google n’a pas transmis de justificatif de connexion.'; error.hidden = false; return; }
     container.setAttribute('aria-busy', 'true'); error.hidden = true;
     try {
       const result = await api('auth/google/login', { method: 'POST', body: JSON.stringify({ idToken: credential }) }, false);
       if (!isRecord(result) || typeof result.token !== 'string') throw new Error('Réponse de connexion Google invalide.');
       session = result as Session; saveSession(); updateAuth();
-      $<HTMLDialogElement>('#auth-dialog')!.close();
+      $<HTMLDialogElement>('#auth-dialog')!.close(); $<HTMLDialogElement>('#register-dialog')!.close();
       if (session.needsUsername === true) openDialog('#social-profile-dialog');
       else { toast('Connexion Google réussie'); await loadAccountData(true); }
     } catch (caught) {
       error.textContent = caught instanceof Error ? caught.message : 'Connexion Google impossible.';
-      error.hidden = false; openDialog('#auth-dialog');
+      error.hidden = false; openDialog(fromRegister ? '#register-dialog' : '#auth-dialog');
     } finally {
       container.removeAttribute('aria-busy');
     }
@@ -1134,9 +1138,18 @@ export function mountGoodLeaseWebApp() {
         container.textContent = '';
         const buttonWidth = Math.min(400, Math.max(240, window.innerWidth - 80));
         google.accounts.id.renderButton(container, { type: 'standard', theme: 'outline', size: 'large', text: 'continue_with', shape: 'rectangular', width: buttonWidth, locale: 'fr_FR' });
+        // Same button at the top of the sign-up form, outside embedded browsers where Google refuses it.
+        const registerGoogle = $<HTMLElement>('#register-google');
+        const registerButton = $<HTMLElement>('#register-google-button');
+        if (registerGoogle && registerButton && !embeddedBrowser) {
+          registerButton.textContent = '';
+          google.accounts.id.renderButton(registerButton, { type: 'standard', theme: 'outline', size: 'large', text: 'signup_with', shape: 'rectangular', width: buttonWidth, locale: 'fr_FR' });
+          registerGoogle.hidden = false;
+        }
         container.dataset.initialized = 'true';
         container.removeAttribute('aria-busy');
         window.setTimeout(() => { if (!container.querySelector('iframe')) showUnavailable(); }, 4000);
+        window.setTimeout(() => { if (registerGoogle && !registerButton?.querySelector('iframe')) registerGoogle.hidden = true; }, 4000);
       } catch {
         showUnavailable();
       }
