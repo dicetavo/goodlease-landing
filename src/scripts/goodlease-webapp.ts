@@ -1506,7 +1506,9 @@ export function mountGoodLeaseWebApp() {
   }
 
   $<HTMLFormElement>('#listing-form')!.addEventListener('submit', async (event) => {
-    event.preventDefault(); if (!requireAuth()) return;
+    event.preventDefault();
+    if (wizardStep < 4) { wizardNext.click(); return; }
+    if (!requireAuth()) return;
     const form = event.currentTarget as HTMLFormElement;
     const submit = $<HTMLButtonElement>('#wizard-submit')!;
     const formData = new FormData(form);
