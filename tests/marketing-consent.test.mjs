@@ -268,18 +268,22 @@ test('le bouton Publier reste fonctionnel après refus du suivi', () => {
   assert.equal(app.win.location.href, 'https://goodlease.fr/app/?publier=1#annonces');
 });
 
-test('le repli Android vers Play conserve uniquement les UTM consentis', () => {
+test('le lien Google Play et le repli de l’intent suivent le même consentement statistique', () => {
   const page = browser(gtmOptions, undefined, { href: campaignUrl });
   const store = 'https://play.google.com/store/apps/details?id=com.goodlease.app';
   const properties = { id: 'publish-open-app', dataset: { playFallback: store } };
   const fallback = () => decodeURIComponent(page.storeClick('intent://publier#Intent;end', properties).href.split('S.browser_fallback_url=')[1].split(';')[0]);
+  const direct = () => page.storeClick(store).href;
   assert.equal(fallback(), store);
-  page.save(true, true);
+  assert.equal(direct(), store);
+  page.save(true, false);
+  assert.equal(direct(), fallback());
   const referrer = new URL(fallback()).searchParams.get('referrer');
   assert.equal(new URLSearchParams(referrer).get('utm_campaign'), 'gl_launch');
   assert.ok(!referrer.includes('clid'));
   page.save(false, false);
   assert.equal(fallback(), store);
+  assert.equal(direct(), store);
 });
 
 test('UTM et IDs consentis traversent les pages internes jusqu’au lien Google Play, sans click ID ni prolonger le TTL', () => {

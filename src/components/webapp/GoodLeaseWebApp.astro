@@ -145,7 +145,10 @@ const listingFormCategories = rootListingCategories.flatMap((parent) => [
       <div class="auth-topline">
         <AuthBackButton />
         <div id="publish-native" class="publish-only" hidden>
-          <a id="publish-open-app" href="goodlease://publier">Ouvrir dans l’app</a>
+          <a id="publish-open-app" href="goodlease://publier" aria-describedby="publish-app-hint">Ouvrir dans l’app</a>
+          <p id="publish-app-hint">Dans GoodLease, touchez <strong>+</strong> pour publier.</p>
+          <a id="publish-ios-store" class="publish-store-link" href={stores.appStore} target="_blank" rel="noopener" aria-describedby="publish-app-hint" hidden>Ouvrir ou installer sur l’App Store</a>
+          <a id="publish-android-store" class="publish-store-link" href={stores.playStore} target="_blank" rel="noopener" aria-describedby="publish-app-hint" hidden>Ouvrir ou installer sur Google Play</a>
         </div>
       </div>
       <img class="auth-standard-only" src="/icon-192.png" alt="" />
@@ -209,10 +212,6 @@ const listingFormCategories = rootListingCategories.flatMap((parent) => [
         <button type="button" class="auth-standard-only social-button" data-action="register">Créer un compte GoodLease</button>
       </div>
       <p class="auth-standard-only legal-consent">En continuant, vous acceptez les <a href="/cgs/">CGS</a> et la <a href="/confidentialite/">politique de confidentialité</a>.</p>
-      <div class="publish-only publish-store-links">
-        <a id="publish-ios-store" href={stores.appStore} target="_blank" rel="noopener" hidden>Installer sur l’App Store</a>
-        <a id="publish-android-store" href={stores.playStore} target="_blank" rel="noopener" hidden>Installer sur Google Play</a>
-      </div>
     </div>
     <p id="publish-email" class="publish-only publish-signup">
       Vous n’avez pas de compte ? <button type="button" data-action="register">S’inscrire</button>

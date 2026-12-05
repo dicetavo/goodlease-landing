@@ -571,7 +571,7 @@
     padding: 20px 32px 4px;
     scroll-padding-block: 12px;
   }
-  .auth-dialog[data-mode="publish"] .auth-topline { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .auth-dialog[data-mode="publish"] .auth-topline { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
   .auth-dialog[data-mode="publish"] .dialog-close {
     position: static;
     justify-content: flex-start;
@@ -690,8 +690,9 @@
   .auth-dialog[data-mode="publish"] :is(button, a, input, select):focus-visible { outline: 2px solid theme('colors.primary.border'); outline-offset: 2px; }
 
   #publish-open-app { display: inline-flex; min-height: 44px; align-items: center; border: 1px solid theme('colors.primary.200'); border-radius: 13px; padding: 0 14px; color: theme('colors.primary.border'); font-size: .8125rem; font-weight: 600; }
-  .publish-store-links { text-align: center; }
-  .publish-store-links a { display: inline-flex; min-height: 44px; align-items: center; margin-top: 4px; color: theme('colors.muted.DEFAULT'); font-size: .75rem; text-decoration: underline; text-underline-offset: 3px; }
+  #publish-native { min-width: 0; text-align: right; }
+  #publish-app-hint { margin-top: 6px; color: theme('colors.muted.DEFAULT'); font-size: .8125rem; line-height: 1.4; }
+  .publish-store-link { display: inline-flex; min-height: 44px; align-items: center; color: theme('colors.primary.border'); font-size: .8125rem; text-decoration: underline; text-underline-offset: 3px; }
   #auth-dialog .publish-signup { flex: none; margin: 0; padding: 2px 15px 8px; color: #717680; font-size: .875rem; line-height: 1.35; text-align: center; }
   .publish-signup button { min-height: 44px; color: theme('colors.primary.DEFAULT'); font-weight: 600; }
 
