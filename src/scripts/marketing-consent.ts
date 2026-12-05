@@ -1,6 +1,6 @@
 import { updateWebAnalyticsConsent, webAnalyticsEnvironment } from './web-analytics-context.ts';
 import { updateWebMarketingConsent } from './web-marketing-context.ts';
-import { createMarketingAttribution, measurementUrl, playStoreUrlWithCampaign, type AttributionPage } from './marketing-attribution.ts';
+import { androidPublicationIntent, createMarketingAttribution, measurementUrl, playStoreUrlWithCampaign, type AttributionPage } from './marketing-attribution.ts';
 export { measurementUrl };
 export type ConsentPreferences = { analytics: boolean; marketing: boolean; savedAt: number; version: string };
 export type MarketingOptions = { gtmId: string; ga4Id: string; metaPixelId: string; consentVersion: string };
@@ -37,7 +37,8 @@ export function googleConsent(preferences: Pick<ConsentPreferences, 'analytics' 
   };
 }
 
-const events = new Set(['view_item', 'search', 'sign_up', 'listing_published', 'app_store_click', 'booking_app_handoff']);
+const events = new Set(['view_item', 'search', 'sign_up', 'listing_published', 'app_store_click', 'booking_app_handoff',
+  'sign_up_form_opened', 'sign_up_form_started', 'sign_up_code_requested']);
 const publicText = (value: unknown, max = 100) => typeof value === 'string' && !/@|https?:|\b\d{5,}\b/i.test(value) ? value.trim().slice(0, max) : undefined;
 
 /** Explicit event allowlist: no e-mail, account DTO, street, GPS or raw search input. */
@@ -145,6 +146,9 @@ export function initMarketingConsent() {
     for (const key of ['open', 'id', 'web', 'confirm']) {
       const value = original.searchParams.get(key);
       if (value && /^(?:annonce|profil|[1-9]\d{0,18})$/.test(value)) safeLocation.searchParams.set(key, value);
+    }
+    if (/^\/app\/?$/.test(original.pathname) && original.searchParams.get('publier') === '1') {
+      safeLocation.searchParams.set('publier', '1');
     }
     if (/^#(?:explorer|favoris|annonces|reservations|messages|portefeuille|notifications|profil)$/.test(original.hash)) safeLocation.hash = original.hash;
     win.history?.replaceState(win.history.state, '', safeLocation.href);
@@ -349,6 +353,13 @@ export function initMarketingConsent() {
     if (!link) return;
     try {
       const url = new URL(link.href);
+      if (link.id === 'publish-open-app' && url.protocol === 'intent:' && link.dataset.playFallback) {
+        const store = link.dataset.playFallback;
+        link.href = androidPublicationIntent(preferences?.analytics
+          ? playStoreUrlWithCampaign(store, attribution.snapshot(location.href, '').page_location)
+          : store);
+        return;
+      }
       const platform = url.hostname === 'apps.apple.com' ? 'ios' : url.hostname === 'play.google.com' ? 'android' : '';
       // With statistics consent, the campaign of the last 30 minutes follows the visitor to Google Play.
       if (platform === 'android' && preferences?.analytics) {
