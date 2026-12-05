@@ -62,6 +62,10 @@ export function playStoreUrlWithCampaign(storeUrl: string, campaignPage: string)
   } catch { return storeUrl; }
 }
 
+export function androidPublicationIntent(playStoreUrl: string) {
+  return `intent://publier#Intent;scheme=goodlease;package=com.goodlease.app;S.browser_fallback_url=${encodeURIComponent(playStoreUrl)};end`;
+}
+
 function filteredUrl(raw: string, campaigns: boolean, advertising: boolean) {
   const data = parameters(raw, advertising);
   if (!campaigns) for (const key of Object.keys(campaignKeys)) delete data[key];

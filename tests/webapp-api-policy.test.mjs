@@ -51,6 +51,10 @@ test('the proxy accepts every implemented web-client route with its exact method
   assert.equal(matchWebAppApiRule('marketing/revoke', 'GET'), undefined);
   assert.equal(matchWebAppApiRule('auth/google/login', 'POST')?.requestBody, 'json');
   assert.equal(matchWebAppApiRule('auth/google/login', 'POST')?.requiresBearer, undefined);
+  assert.equal(matchWebAppApiRule('auth/apple/web/challenge', 'POST')?.requestBody, 'empty');
+  assert.equal(matchWebAppApiRule('auth/apple/web/login', 'POST')?.requestBody, 'json');
+  assert.equal(matchWebAppApiRule('auth/apple/web/login', 'GET'), undefined);
+  assert.equal(matchWebAppApiRule('auth/apple/auth', 'POST'), undefined);
   assert.equal(matchWebAppApiRule('auth/complete-profile', 'POST')?.requestBody, 'json');
   assert.equal(matchWebAppApiRule('auth/complete-profile', 'POST')?.requiresBearer, true);
   assert.equal(matchWebAppApiRule('auth/refresh', 'POST')?.requiresBearer, undefined);

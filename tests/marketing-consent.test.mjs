@@ -55,8 +55,8 @@ function browser(config = options, stored, context = {}) {
     click(choice) { listeners.get(`${choice}:click`)(); },
     save(analytics, marketing) { inputs.analytics.checked = analytics; inputs.marketing.checked = marketing; listeners.get('form:submit')({ preventDefault() {} }); },
     navigate(url) { win.history.replaceState(null, '', url); },
-    storeClick(href = 'https://apps.apple.com/fr/app/good-lease-location-mat%C3%A9riel/id6758953661') {
-      const link = { href }; listeners.get('document:click')({ target: { closest: () => link } }); return link;
+    storeClick(href = 'https://apps.apple.com/fr/app/good-lease-location-mat%C3%A9riel/id6758953661', attributes = {}) {
+      const link = { href, ...attributes }; listeners.get('document:click')({ target: { closest: () => link } }); return link;
     },
     advance(ms) {
       now += ms;
@@ -261,6 +261,26 @@ const campaignUrl = 'https://goodlease.fr/?utm_source=google&utm_medium=cpc&utm_
 const gaEvent = (app, name = 'app_store_click') => app.win.dataLayer.find(e => e[0] === 'event' && e[1] === name)?.[2];
 const storedChoice = app => app.writes.findLast(w => w.key === 'goodlease:consent:v1').value;
 const loadGtm = app => { app.win.goodleaseGtm.loadAnalytics(); app.win.goodleaseGtm.loadMarketing(); app.win.goodleaseGtm.flush(); };
+
+test('le bouton Publier reste fonctionnel après refus du suivi', () => {
+  const app = browser(gtmOptions, undefined, { href: 'https://goodlease.fr/app/?publier=1&utm_source=meta&fbclid=test#annonces' });
+  app.save(false, false);
+  assert.equal(app.win.location.href, 'https://goodlease.fr/app/?publier=1#annonces');
+});
+
+test('le repli Android vers Play conserve uniquement les UTM consentis', () => {
+  const page = browser(gtmOptions, undefined, { href: campaignUrl });
+  const store = 'https://play.google.com/store/apps/details?id=com.goodlease.app';
+  const properties = { id: 'publish-open-app', dataset: { playFallback: store } };
+  const fallback = () => decodeURIComponent(page.storeClick('intent://publier#Intent;end', properties).href.split('S.browser_fallback_url=')[1].split(';')[0]);
+  assert.equal(fallback(), store);
+  page.save(true, true);
+  const referrer = new URL(fallback()).searchParams.get('referrer');
+  assert.equal(new URLSearchParams(referrer).get('utm_campaign'), 'gl_launch');
+  assert.ok(!referrer.includes('clid'));
+  page.save(false, false);
+  assert.equal(fallback(), store);
+});
 
 test('UTM et IDs consentis traversent les pages internes jusqu’au lien Google Play, sans click ID ni prolonger le TTL', () => {
   const entry = browser(gtmOptions, undefined, { href: campaignUrl });

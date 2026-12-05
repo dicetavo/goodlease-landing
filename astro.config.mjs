@@ -7,7 +7,7 @@ import sitemap from '@astrojs/sitemap';
 export default defineConfig({
   site: 'https://goodlease.fr',
   integrations: [tailwind(), sitemap({
-    filter: (page) => !['/app', '/catalogue', '/404'].includes(new URL(page).pathname.replace(/\/$/, '')),
+    filter: (page) => !['/app', '/publier', '/catalogue', '/404'].includes(new URL(page).pathname.replace(/\/$/, '')),
     customSitemaps: ['https://goodlease.fr/sitemap-catalogue.xml'],
   })],
   build: {
