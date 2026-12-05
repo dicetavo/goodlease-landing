@@ -712,36 +712,38 @@
   }
   .auth-step[data-mode="publish"] .legal-consent { margin: 12px 0 0; font-size: .75rem; }
   #verify-dialog[data-mode="publish"] #verify-email { color: theme('colors.primary.DEFAULT'); overflow-wrap: anywhere; }
-  #verify-dialog[data-mode="publish"] .auth-pin-label { @apply sr-only; }
-  #verify-dialog[data-mode="publish"] .auth-pin {
-    --pin-gap: clamp(10px, 4vw, 20px);
-    display: block;
-    position: relative;
-    container-type: inline-size;
-    overflow: clip;
+  @supports (width: 1cqi) {
+    #verify-dialog[data-mode="publish"] .auth-pin-label { @apply sr-only; }
+    #verify-dialog[data-mode="publish"] .auth-pin {
+      --pin-gap: clamp(10px, 4vw, 20px);
+      display: block;
+      position: relative;
+      container-type: inline-size;
+      overflow: clip;
+    }
+    .publish-pin-cells { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--pin-gap); }
+    .publish-pin-cells > span { height: 69px; border: 1px solid theme('colors.primary.DEFAULT'); border-radius: 9px; }
+    /* Un seul champ pour la saisie, le collage et le remplissage automatique du code. */
+    #verify-dialog[data-mode="publish"] input[name="code"] {
+      --pin-step: calc((100cqi + var(--pin-gap)) / 4);
+      position: absolute;
+      inset: 0 auto 0 0;
+      box-sizing: content-box;
+      width: calc(100% + var(--pin-gap) + 1px);
+      height: 100%;
+      margin: 0;
+      border: 0;
+      background: transparent;
+      padding: 0 0 0 calc((var(--pin-step) - var(--pin-gap) - 1ch) / 2);
+      font-size: clamp(1.75rem, 10vw, 2.5rem);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: calc(var(--pin-step) - 1ch);
+      caret-color: theme('colors.primary.DEFAULT');
+    }
+    #verify-dialog[data-mode="publish"] input[name="code"]:focus-visible { outline: none; box-shadow: none; }
+    .auth-pin:focus-within .publish-pin-cells > span { border: 2px solid theme('colors.primary.border'); }
   }
-  .publish-pin-cells { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--pin-gap); }
-  .publish-pin-cells > span { height: 69px; border: 1px solid theme('colors.primary.DEFAULT'); border-radius: 9px; }
-  /* Un seul champ pour la saisie, le collage et le remplissage automatique du code. */
-  #verify-dialog[data-mode="publish"] input[name="code"] {
-    --pin-step: calc((100cqi + var(--pin-gap)) / 4);
-    position: absolute;
-    inset: 0 auto 0 0;
-    box-sizing: content-box;
-    width: calc(100% + var(--pin-gap) + 1px);
-    height: 100%;
-    margin: 0;
-    border: 0;
-    background: transparent;
-    padding: 0 0 0 calc((var(--pin-step) - var(--pin-gap) - 1ch) / 2);
-    font-size: clamp(1.75rem, 10vw, 2.5rem);
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: calc(var(--pin-step) - 1ch);
-    caret-color: theme('colors.primary.DEFAULT');
-  }
-  #verify-dialog[data-mode="publish"] input[name="code"]:focus-visible { outline: none; box-shadow: none; }
-  .auth-pin:focus-within .publish-pin-cells > span { border: 2px solid theme('colors.primary.border'); }
 
   @media (max-width: 767px), (pointer: coarse) and (max-height: 540px) {
     .auth-dialog[data-mode="publish"][open] {
