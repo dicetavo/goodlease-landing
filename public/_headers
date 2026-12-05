@@ -19,6 +19,12 @@
   Cache-Control: no-cache
   X-Content-Type-Options: nosniff
 
+/publier*
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; object-src 'none'
+  Referrer-Policy: strict-origin
+  X-Content-Type-Options: nosniff
+
 /annonce/*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
