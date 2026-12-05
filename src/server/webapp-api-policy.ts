@@ -214,7 +214,10 @@ export function matchWebAppApiRule(rawPath: string, rawMethod: string): WebAppAp
   if (method === 'POST' && ['analytics/revoke', 'marketing/revoke'].includes(path)) {
     return { path, method: 'POST', requestBody: 'empty' };
   }
-  if (method === 'POST' && path === 'auth/google/login') {
+  if (method === 'POST' && path === 'auth/apple/web/challenge') {
+    return { path, method: 'POST', requestBody: 'empty' };
+  }
+  if (method === 'POST' && (path === 'auth/google/login' || path === 'auth/apple/web/login')) {
     return { path, method: 'POST', requestBody: 'json' };
   }
   if (method === 'POST' && path === 'auth/refresh') {
