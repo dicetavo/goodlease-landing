@@ -33,7 +33,7 @@ test('le choix explicite de l’app réunit l’aide pour publier et les deux fi
   const open = native.find(node => attr(node, 'id') === 'publish-open-app');
   assert.equal(attr(open, 'href'), 'goodlease://publier');
   const hint = native.find(node => attr(node, 'id') === attr(open, 'aria-describedby'));
-  assert.equal(label(hint).trim(), 'Dans GoodLease, touchez + pour publier.');
+  assert.equal(label(hint).trim(), 'Si l’app s’ouvre sur l’accueil, touchez + pour publier.');
   const store = id => new URL(attr(native.find(node => attr(node, 'id') === id), 'href'));
   const apple = store('publish-ios-store');
   assert.equal(apple.origin, 'https://apps.apple.com');

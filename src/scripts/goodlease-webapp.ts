@@ -1,4 +1,4 @@
-import { trackEvent } from './marketing-consent.ts';
+import { initMarketingConsent, trackEvent } from './marketing-consent.ts';
 import { androidPublicationIntent } from './marketing-attribution.ts';
 import { webAnalyticsHeaders, identifyWebAnalytics } from './web-analytics-context.ts';
 import { webMarketingHeaders } from './web-marketing-context.ts';
@@ -476,6 +476,7 @@ export function mountGoodLeaseWebApp() {
     if (!dialog || dialog.open) return;
     registerStarted = false;
     openDialog('#register-dialog');
+    initMarketingConsent();
     trackEvent('sign_up_form_opened', { method: 'email' });
   }
   $<HTMLFormElement>('#register-form')?.addEventListener('input', () => {

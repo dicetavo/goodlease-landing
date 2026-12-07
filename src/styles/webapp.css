@@ -766,6 +766,15 @@
     }
     #auth-dialog .publish-signup { padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
     .auth-step[data-mode="publish"] .auth-content { padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
+    #register-dialog[data-mode="publish"] .auth-content {
+      scroll-padding-bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+    }
+    #register-dialog[data-mode="publish"] #register-form button[type="submit"] {
+      position: sticky;
+      bottom: env(safe-area-inset-bottom, 0px);
+      z-index: 1;
+      box-shadow: 0 12px 0 white;
+    }
     #verify-dialog[data-mode="publish"] .auth-content { display: flex; flex-direction: column; }
     #verify-dialog[data-mode="publish"] #verify-form { flex: 1 0 auto; }
     #verify-dialog[data-mode="publish"] button[type="submit"] { margin-top: auto; }
