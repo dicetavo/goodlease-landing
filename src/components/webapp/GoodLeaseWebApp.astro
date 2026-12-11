@@ -247,15 +247,11 @@ const listingFormCategories = rootListingCategories.flatMap((parent) => [
       </h2>
       <p class="auth-introduction">
         <span class="auth-standard-only">Nous vérifions votre adresse e-mail avant l’activation.</span>
-        <span class="publish-only">Entrez vos informations pour continuer.</span>
+        <span class="publish-only">Choisissez un mot de passe. Vous recevrez un code par e-mail.</span>
       </p>
       <form id="register-form">
-        <label>Nom d’utilisateur<input name="username" autocomplete="nickname" required /></label>
         <label>E-mail<input name="email" type="email" autocomplete="email" required /></label>
-        <label>Téléphone<input name="phone" type="tel" autocomplete="tel" required /></label>
-        <label>Date de naissance<input name="birthDate" type="date" autocomplete="bday" required /></label>
-        <label>Mot de passe<input name="password" type="password" autocomplete="new-password" minlength="8" required /></label>
-        <label>Comment avez-vous connu GoodLease ?<select name="declaredSource"><option value="">Choisir (facultatif)</option>{declaredSources.map((source) => <option value={source.code}>{source.label}</option>)}</select></label>
+        <label>Mot de passe (8 caractères minimum)<input name="password" type="password" autocomplete="new-password" minlength="8" required /></label>
         <div id="register-error" class="form-error" role="alert" hidden></div>
         <button class="app-primary wide" type="submit">Recevoir mon code</button>
       </form>
@@ -288,10 +284,10 @@ const listingFormCategories = rootListingCategories.flatMap((parent) => [
       </form>
     </div>
   </dialog>
-  <dialog id="listing-dialog" class="app-dialog wizard-dialog">
+  <dialog id="listing-dialog" class="app-dialog wizard-dialog" aria-labelledby="listing-title">
     <button class="dialog-close" data-close aria-label="Fermer">×</button>
     <p class="app-kicker">Nouvelle annonce</p>
-    <h2>Proposez votre matériel</h2>
+    <h2 id="listing-title">Proposez votre matériel</h2>
     <div class="wizard-progress"><span class="is-active"></span><span></span><span></span><span></span></div>
     <form id="listing-form">
       <div class="wizard-step is-active" data-step="1">
@@ -332,7 +328,17 @@ const listingFormCategories = rootListingCategories.flatMap((parent) => [
         <label>Remise du matériel<select name="handoutOption"><option>Retrait sur place</option><option>Livraison</option><option>Retrait ou livraison</option></select></label>
         <label class="upload-zone">Ajouter des photos<input name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple required /><span>Déposez vos images ici ou cliquez pour parcourir</span><small>JPG, PNG ou WebP · 10 Mo maximum</small></label>
       </div>
-      <div class="wizard-step review-step" data-step="4"><div class="review-check">✓</div><h3>Votre annonce est prête</h3><p>Sa publication activera la période de disponibilité choisie.</p></div>
+      <div class="wizard-step review-step" data-step="4">
+        <div class="review-check" aria-hidden="true">✓</div>
+        <h3>Votre annonce est prête</h3>
+        <p>Sa publication activera la période de disponibilité choisie.</p>
+        <fieldset id="listing-profile-fields" hidden>
+          <legend>Complétez votre profil pour publier</legend>
+          <label>Téléphone<input name="phone" type="tel" autocomplete="tel" required disabled /></label>
+          <label>Date de naissance (18 ans minimum)<input name="birthDate" type="date" autocomplete="bday" required disabled /></label>
+        </fieldset>
+        <div id="listing-error" class="form-error" role="alert" hidden></div>
+      </div>
       <div class="wizard-actions"><button id="wizard-back" class="app-secondary" type="button" hidden>Retour</button><button id="wizard-next" class="app-primary" type="button">Continuer</button><button id="wizard-submit" class="app-primary" type="submit" hidden>Publier l’annonce</button></div>
     </form>
   </dialog>

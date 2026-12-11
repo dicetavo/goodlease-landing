@@ -302,6 +302,9 @@
   .review-step { @apply items-center py-8 text-center; }
   .review-check, .generic-icon { @apply flex h-16 w-16 items-center justify-center rounded-full bg-success/10 text-2xl font-bold text-success; }
   .review-step p { @apply text-sm text-muted; }
+  #listing-profile-fields { @apply w-full min-w-0 text-left; }
+  #listing-profile-fields legend { @apply text-base font-semibold; }
+  #listing-profile-fields label:not([hidden]) { @apply mt-4 block; }
   .wizard-actions { @apply mt-6 flex justify-end gap-3; }
   .wizard-actions button[hidden] { display: none; }
   .booking-dialog form { @apply grid grid-cols-2; }
