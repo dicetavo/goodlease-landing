@@ -27,6 +27,21 @@ test('la publication reste sur le web et les partages historiques restent associ
   assert.deepEqual(new Set(paths), new Set(['/annonce/*', '/profil/*']));
 });
 
+for (const route of ['publier', 'app']) {
+  test('/' + route + '/ répartit les données entre inscription, pseudo et publication', async () => {
+    const page = all(parse(await readFile('dist/' + route + '/index.html', 'utf8')));
+    const controls = (id) => all(page.find(node => attr(node, 'id') === id))
+      .filter(node => node.tagName === 'input' || node.tagName === 'select');
+    assert.deepEqual(controls('register-form').map(node => [attr(node, 'name'), attr(node, 'autocomplete')]),
+      [['email', 'email'], ['password', 'new-password']]);
+    assert.deepEqual(controls('verify-form').map(node => attr(node, 'autocomplete')), ['one-time-code']);
+    assert.deepEqual(controls('social-profile-form').map(node => [attr(node, 'name'), attr(node, 'required')]),
+      [['username', ''], ['declaredSource', undefined]]);
+    assert.deepEqual(controls('listing-profile-fields').map(node => [attr(node, 'name'), attr(node, 'disabled')]),
+      [['phone', ''], ['birthDate', '']]);
+  });
+}
+
 test('le choix explicite de l’app réunit l’aide pour publier et les deux fiches officielles', async () => {
   const page = all(parse(await readFile('dist/publier/index.html', 'utf8')));
   const native = all(page.find(node => attr(node, 'id') === 'publish-native'));

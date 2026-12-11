@@ -6,6 +6,7 @@ import { catalogueImageUrl } from '../server/catalogue-image.ts';
 import { listingCategoryById, listingCategoryNames, listingCategoryIncludes, rootListingCategoryId } from '../category-labels.ts';
 import { normalizeListingCity } from '../listing-location.ts';
 import { declaredSourceCode, type DeclaredSource } from '../declared-sources.ts';
+import { hasContactPhone, latestAdultBirthDate, missingRentalProfileFields, ProfileCompletionRequired, type RentalProfileField } from './rental-profile.ts';
 import { appleAuthorizationUrl, takeAppleReply, APPLE_PENDING, APPLE_REPLY } from './apple-publication.ts';
 
 type JsonRecord = Record<string, unknown>;
@@ -52,6 +53,7 @@ type Session = {
 type Client = {
   id: number;
   username?: string;
+  needsUsername?: boolean;
   displayName?: string;
   name?: string;
   email?: string;
@@ -155,6 +157,7 @@ export function mountGoodLeaseWebApp() {
   let wizardStep = 1;
   const publicationPath = /^\/publier\/?$/.test(location.pathname);
   let publishPending = publicationPath || new URLSearchParams(location.search).get('publier') === '1';
+  let editorAfterAuth = false;
   const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const android = /Android/i.test(navigator.userAgent);
   const embeddedMeta = /Instagram|FBAN\/|FBAV\/|FB_IAB|FBIOS/i.test(navigator.userAgent);
@@ -168,7 +171,6 @@ export function mountGoodLeaseWebApp() {
   let activeChat: Chat | null = null;
   let accountLoading: Promise<void> | null = null;
   let pendingRegistrationEmail = '';
-  let pendingDeclaredSource: DeclaredSource | undefined;
   let geo: { latitude: number; longitude: number } | null = null;
   let activeProfileListings: Listing[] = [];
   const favorites = new Set<string>(JSON.parse(localStorage.getItem('goodlease:favorites') || '[]'));
@@ -190,7 +192,8 @@ export function mountGoodLeaseWebApp() {
   const esc = (value: unknown) => String(value ?? '').replace(/[&<>'"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' })[char]!);
   const token = () => session.accessToken || session.token;
   const cityOf = (listing: Listing) => listing.city || listing.address?.city || 'À proximité';
-  const clientName = (client: Client | JsonRecord | null | undefined) => String(client?.username || client?.displayName || client?.name || 'Membre GoodLease');
+  const clientName = (client: Client | JsonRecord | null | undefined) =>
+    client?.needsUsername ? 'Membre GoodLease' : String(client?.username || client?.displayName || client?.name || 'Membre GoodLease');
   const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase() || 'GL';
   const iconMarkup = (name: string, className = '') => `<span class="app-icon icon-${name}${className ? ` ${className}` : ''}" aria-hidden="true"></span>`;
   const formatDate = (value: unknown) => {
@@ -316,6 +319,10 @@ export function mountGoodLeaseWebApp() {
       if (refresh.response.ok && isRecord(refresh.body)) {
         session = { ...session, ...(refresh.body as Session) };
         saveSession();
+        if (session.needsUsername) {
+          updateAuth(); openDialog('#social-profile-dialog');
+          if (path.startsWith('leases/newcommands?')) throw new ProfileCompletionRequired('Choisissez votre nom public avant de publier.', ['username']);
+        }
         result = await rawApi(path, options);
       }
     }
@@ -325,6 +332,9 @@ export function mountGoodLeaseWebApp() {
       // Les erreurs codées du backend portent le code dans `error` et le texte lisible dans `message`.
       const codedError = isRecord(body) && typeof body.error === 'string' && /^[A-Z_]+(:|$)/.test(body.error);
       const message = isRecord(body) ? (codedError ? body.message || body.error : body.error || body.message) : body;
+      if (result.response.status === 409 && isRecord(body) && body.status === 'PROFILE_COMPLETION_REQUIRED') {
+        throw new ProfileCompletionRequired(typeof body.message === 'string' ? body.message : 'Complétez votre profil pour continuer.', body.missingFields);
+      }
       throw new Error(typeof message === 'string' && message ? message : 'Une erreur est survenue.');
     }
     return result.body;
@@ -446,11 +456,12 @@ export function mountGoodLeaseWebApp() {
   }
 
   function resumePublication() {
-    if (!publishPending || !token()) return;
+    if ((!publishPending && !editorAfterAuth) || !token()) return;
     if (session.needsUsername) { openDialog('#social-profile-dialog'); return; }
+    editorAfterAuth = false;
     clearPublishIntent();
     if (root.dataset.activeView !== 'annonces') navigate('annonces');
-    handleAction('new-listing');
+    openDialog('#listing-dialog');
   }
 
   function openDialog(selector: string) {
@@ -488,7 +499,10 @@ export function mountGoodLeaseWebApp() {
     const dismiss = () => {
       if (dialog.id === 'social-profile-dialog') return;
       dialog.close();
-      if (!publishPending) return;
+      if (!publishPending) {
+        if (['auth-dialog', 'register-dialog', 'verify-dialog'].includes(dialog.id)) editorAfterAuth = false;
+        return;
+      }
       if (dialog.id === 'verify-dialog') { openRegisterDialog(); return; }
       if (dialog.id === 'register-dialog') { openDialog('#auth-dialog'); return; }
       if (dialog.id === 'auth-dialog') {
@@ -677,6 +691,7 @@ export function mountGoodLeaseWebApp() {
   }
 
   function requireAuth(): boolean {
+    if (token() && session.needsUsername) { openDialog('#social-profile-dialog'); return false; }
     if (token()) return true;
     openDialog('#auth-dialog');
     toast('Connectez-vous pour continuer', 'error');
@@ -706,8 +721,10 @@ export function mountGoodLeaseWebApp() {
     $<HTMLButtonElement>('#share-profile-button')!.hidden = false;
     const form = $<HTMLFormElement>('#profile-form')!;
     const set = (field: string, value: unknown) => { const input = form.elements.namedItem(field) as HTMLInputElement | null; if (input) input.value = String(value ?? ''); };
-    set('username', client.username); set('email', client.email); set('phone', client.phone);
+    set('username', client.needsUsername ? '' : client.username); set('email', client.email);
+    set('phone', hasContactPhone(client.phone) ? client.phone : '');
     set('birthDate', client.birthDate); set('company', client.company); set('vatNumber', client.vatNumber);
+    if (wizardStep === 4 && listingDialog.open) showListingProfileFields(client);
   }
 
   function renderBookings(raw: unknown) {
@@ -929,14 +946,25 @@ export function mountGoodLeaseWebApp() {
     if (container) container.innerHTML = `<div class="empty-state"><span>!</span><h3>${esc(title)}</h3><p>Impossible de charger ces données. Réessayez dans quelques instants.</p></div>`;
   }
 
+  async function fetchOwnClient(): Promise<Client> {
+    const client = await api('client/me');
+    if (!isRecord(client) || typeof client.id !== 'number' || !Number.isSafeInteger(client.id) || client.id <= 0) {
+      throw new Error('Impossible de vérifier votre profil. Réessayez.');
+    }
+    return client as unknown as Client;
+  }
+
   async function loadAccountData(force = false) {
     if (!token()) return;
     if (accountLoading && !force) return accountLoading;
     accountLoading = (async () => {
       try {
-        const rawClient = await api('client/me');
-        if (!isRecord(rawClient) || !Number(rawClient.id)) throw new Error('Compte introuvable.');
-        currentClient = rawClient as unknown as Client;
+        currentClient = await fetchOwnClient();
+        if (currentClient.needsUsername) {
+          session.needsUsername = true; saveSession(); updateAuth();
+          openDialog('#social-profile-dialog');
+          return;
+        }
         void synchronizeAnalytics();
         void synchronizeMarketing();
         renderClient(currentClient);
@@ -990,6 +1018,9 @@ export function mountGoodLeaseWebApp() {
   function clearSession(notify = true) {
     identifyWebAnalytics();
     session = {};
+    requiredByServer = [];
+    editorRevision++;
+    if (notify) { listingForm.reset(); showListingProfileFields(null); }
     saveSession();
     resetAccountViews();
     updateAuth();
@@ -998,9 +1029,8 @@ export function mountGoodLeaseWebApp() {
 
   function updateAuth() {
     const button = $<HTMLButtonElement>('#auth-button')!;
-    $<HTMLElement>('#auth-button-label')!.textContent = token()
-      ? session.username || currentClient?.username || 'Mon compte'
-      : 'Se connecter';
+    const publicName = session.needsUsername ? undefined : session.username || currentClient?.username;
+    $<HTMLElement>('#auth-button-label')!.textContent = token() ? publicName || 'Mon compte' : 'Se connecter';
     button.setAttribute('aria-label', token() ? 'Se déconnecter' : 'Se connecter');
   }
 
@@ -1098,7 +1128,10 @@ export function mountGoodLeaseWebApp() {
   }
 
   function handleAction(action: string) {
-    if (action === 'new-listing') { if (!requireAuth()) return; wizardStep = 1; updateWizard(); openDialog('#listing-dialog'); }
+    if (action === 'new-listing') {
+      if (!requireAuth()) { editorAfterAuth = true; return; }
+      openDialog('#listing-dialog');
+    }
     if (action === 'book') {
       $<HTMLDialogElement>('#detail-dialog')?.close();
       if (!selectedListing || selectedListing.isDemo) return;
@@ -1238,13 +1271,23 @@ export function mountGoodLeaseWebApp() {
   terms.addEventListener('change', syncSocialConsent);
   $<HTMLButtonElement>('#publish-google-consent')!.addEventListener('click', canUseSocialLogin);
 
-  async function finishSocialLogin(result: unknown) {
-    if (!isRecord(result) || typeof result.token !== 'string' || !result.token) throw new Error('La connexion a échoué. Réessayez.');
-    if (!$<HTMLDialogElement>('#auth-dialog')!.open) return;
-    session = result as Session; saveSession(); updateAuth();
-    $<HTMLDialogElement>('#auth-dialog')!.close();
+  async function finishAuthentication(result: unknown, from: '#auth-dialog' | '#verify-dialog') {
+    const dialog = $<HTMLDialogElement>(from)!;
+    if (!dialog.open) return;
+    if (!isRecord(result) || typeof result.token !== 'string' || !result.token) throw new Error('Réponse de connexion invalide. Réessayez.');
+    session = result as Session;
+    if (from === '#verify-dialog') {
+      session.needsUsername ??= true;
+      trackEvent('sign_up', { method: 'email' });
+      pendingRegistrationEmail = '';
+      $<HTMLFormElement>('#register-form')!.reset();
+      $<HTMLFormElement>('#verify-form')!.reset();
+    }
+    saveSession(); updateAuth();
+    dialog.close();
     if (session.needsUsername) { openDialog('#social-profile-dialog'); return; }
-    toast('Connexion réussie'); resumePublication(); await loadAccountData(true);
+    toast(from === '#verify-dialog' ? 'Votre compte est activé' : 'Connexion réussie');
+    resumePublication(); await loadAccountData();
   }
 
   const appleButton = $<HTMLButtonElement>('#publish-apple')!;
@@ -1272,7 +1315,7 @@ export function mountGoodLeaseWebApp() {
       if ('cancelled' in reply) { authError('Connexion Apple annulée.'); return; }
       appleButton.disabled = true;
       socialStatus.textContent = 'Connexion en cours…';
-      await finishSocialLogin(await api('auth/apple/web/login', { method: 'POST', body: JSON.stringify(reply) }, false));
+      await finishAuthentication(await api('auth/apple/web/login', { method: 'POST', body: JSON.stringify(reply) }, false), '#auth-dialog');
     } catch (caught) {
       authError(caught instanceof Error ? caught.message : 'La connexion Apple a échoué. Réessayez.');
     } finally { appleButton.disabled = false; socialStatus.textContent = ''; }
@@ -1285,7 +1328,7 @@ export function mountGoodLeaseWebApp() {
     if (container.getAttribute('aria-busy') === 'true') return;
     container.setAttribute('aria-busy', 'true'); authError('');
     try {
-      await finishSocialLogin(await api('auth/google/login', { method: 'POST', body: JSON.stringify({ idToken: credential }) }, false));
+      await finishAuthentication(await api('auth/google/login', { method: 'POST', body: JSON.stringify({ idToken: credential }) }, false), '#auth-dialog');
     } catch (caught) {
       authError(caught instanceof Error ? caught.message : 'Connexion Google impossible.');
     } finally {
@@ -1345,26 +1388,34 @@ export function mountGoodLeaseWebApp() {
     try {
       const values = Object.fromEntries(new FormData(form));
       const result = await api('auth/login', { method: 'POST', body: JSON.stringify(values) }, false);
-      if (!isRecord(result) || typeof result.token !== 'string') throw new Error('Réponse de connexion invalide.');
-      session = result as Session; saveSession(); updateAuth();
-      $<HTMLDialogElement>('#auth-dialog')!.close(); toast('Connexion réussie'); resumePublication(); await loadAccountData(true);
+      await finishAuthentication(result, '#auth-dialog');
     } catch (caught) {
       error.textContent = caught instanceof Error ? caught.message : 'Connexion impossible.'; error.hidden = false;
     } finally { submit.disabled = false; submit.textContent = 'Se connecter'; }
   });
 
+  const registrationPassword = $<HTMLInputElement>('#register-form [name=password]')!;
+  function validateRegistrationPassword() {
+    const bytes = new TextEncoder().encode(registrationPassword.value).length;
+    registrationPassword.setCustomValidity(bytes > 72 ? 'Le mot de passe dépasse 72 octets. Raccourcissez-le, certains caractères comptent pour plusieurs octets.' : '');
+  }
+  registrationPassword.addEventListener('input', validateRegistrationPassword);
   $<HTMLFormElement>('#register-form')!.addEventListener('submit', async (event) => {
     event.preventDefault();
     const form = event.currentTarget as HTMLFormElement;
     const submit = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
     const error = $<HTMLElement>('#register-error')!;
+    if (submit.disabled) return;
+    validateRegistrationPassword();
+    if (!registrationPassword.reportValidity()) return;
     submit.disabled = true; submit.textContent = 'Envoi…'; error.hidden = true;
     try {
-      const { declaredSource, ...values } = Object.fromEntries(new FormData(form));
-      pendingRegistrationEmail = String(values.email || '').trim();
-      pendingDeclaredSource = declaredSourceCode(declaredSource);
-      await api('auth/register/request', { method: 'POST', body: JSON.stringify(values) }, false);
+      const fields = new FormData(form);
+      const email = String(fields.get('email') || '').trim();
+      await api('auth/register/request', { method: 'POST', body: JSON.stringify({ email, password: fields.get('password') }) }, false);
       trackEvent('sign_up_code_requested', { method: 'email' });
+      if (!$<HTMLDialogElement>('#register-dialog')!.open) return;
+      pendingRegistrationEmail = email;
       $<HTMLElement>('#verify-email')!.textContent = pendingRegistrationEmail;
       $<HTMLDialogElement>('#register-dialog')!.close(); openDialog('#verify-dialog');
     } catch (caught) {
@@ -1377,15 +1428,12 @@ export function mountGoodLeaseWebApp() {
     const form = event.currentTarget as HTMLFormElement;
     const submit = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
     const error = $<HTMLElement>('#verify-error')!;
+    if (submit.disabled) return;
     submit.disabled = true; submit.textContent = 'Activation…'; error.hidden = true;
     try {
       const code = String(new FormData(form).get('code') || '');
       const result = await api(`auth/register/verify?email=${encodeURIComponent(pendingRegistrationEmail)}&code=${encodeURIComponent(code)}`, { method: 'POST', body: '{}' }, false);
-      if (!isRecord(result) || typeof result.token !== 'string') throw new Error('Réponse d’activation invalide.');
-      session = result as Session; saveSession(); updateAuth();
-      trackEvent('sign_up', { method: 'email' });
-      sendDeclaredSource(pendingDeclaredSource); pendingDeclaredSource = undefined;
-      $<HTMLDialogElement>('#verify-dialog')!.close(); toast('Votre compte est activé'); resumePublication(); await loadAccountData(true);
+      await finishAuthentication(result, '#verify-dialog');
     } catch (caught) {
       error.textContent = caught instanceof Error ? caught.message : 'Code invalide ou expiré.'; error.hidden = false;
     } finally { submit.disabled = false; submit.textContent = 'Activer mon compte'; }
@@ -1396,19 +1444,27 @@ export function mountGoodLeaseWebApp() {
     const form = event.currentTarget as HTMLFormElement;
     const submit = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
     const error = $<HTMLElement>('#social-profile-error')!;
+    if (submit.disabled) return;
     const fields = new FormData(form);
     const username = String(fields.get('username') || '').trim();
     const declaredSource = declaredSourceCode(fields.get('declaredSource'));
     submit.disabled = true; submit.textContent = 'Enregistrement…'; error.hidden = true;
     try {
       const result = await api('auth/complete-profile', { method: 'POST', body: JSON.stringify({ username }) });
-      session.username = isRecord(result) && typeof result.username === 'string' ? result.username : username;
+      if (!isRecord(result) || result.needsUsername !== false || typeof result.username !== 'string') throw new Error('Votre pseudo n’a pas été confirmé. Réessayez.');
+      session.username = result.username;
       session.needsUsername = false; saveSession(); updateAuth();
+      requiredByServer = requiredByServer.filter(field => field !== 'username');
       sendDeclaredSource(declaredSource);
-      $<HTMLDialogElement>('#social-profile-dialog')!.close(); toast('Connexion réussie'); resumePublication(); await loadAccountData(true);
+      form.reset();
+      $<HTMLDialogElement>('#social-profile-dialog')!.close(); toast('Connexion réussie'); resumePublication(); await loadAccountData();
     } catch (caught) {
       error.textContent = caught instanceof Error ? caught.message : 'Ce nom d’utilisateur ne peut pas être utilisé.';
       error.hidden = false;
+      if (!token()) {
+        $<HTMLDialogElement>('#social-profile-dialog')!.close();
+        openDialog('#auth-dialog'); authError('Reconnectez-vous pour choisir votre pseudo.');
+      }
     } finally { submit.disabled = false; submit.textContent = 'Terminer mon inscription'; }
   });
 
@@ -1453,6 +1509,8 @@ export function mountGoodLeaseWebApp() {
     const data = Object.fromEntries(new FormData(form));
     delete data.username;
     delete data.email;
+    if (!data.phone && !hasContactPhone(currentClient.phone)) delete data.phone;
+    if (!data.birthDate && !currentClient.birthDate) delete data.birthDate;
     submit.disabled = true; submit.textContent = 'Enregistrement…';
     try {
       const result = await api(`client/${currentClient.id}`, { method: 'PUT', body: JSON.stringify(data) });
@@ -1472,6 +1530,19 @@ export function mountGoodLeaseWebApp() {
 
   const wizardNext = $<HTMLButtonElement>('#wizard-next')!;
   const wizardBack = $<HTMLButtonElement>('#wizard-back')!;
+  const listingForm = $<HTMLFormElement>('#listing-form')!;
+  const listingDialog = $<HTMLDialogElement>('#listing-dialog')!;
+  const listingError = $<HTMLElement>('#listing-error')!;
+  const profileFields = $<HTMLFieldSetElement>('#listing-profile-fields')!;
+  const profileInputs = {
+    phone: listingForm.elements.namedItem('phone') as HTMLInputElement,
+    birthDate: listingForm.elements.namedItem('birthDate') as HTMLInputElement,
+  };
+  let editorRevision = 0;
+  let requiredByServer: RentalProfileField[] = [];
+  listingDialog.addEventListener('close', () => { editorRevision++; });
+  listingForm.addEventListener('reset', () => { requiredByServer = []; wizardStep = 1; updateWizard(); });
+  profileInputs.phone.addEventListener('input', () => profileInputs.phone.setCustomValidity(''));
   const availabilityStart = $<HTMLInputElement>('#listing-form input[name="availabilityStart"]')!;
   const availabilityEnd = $<HTMLInputElement>('#listing-form input[name="availabilityEnd"]')!;
 
@@ -1500,19 +1571,87 @@ export function mountGoodLeaseWebApp() {
   });
   wizardBack.addEventListener('click', () => { wizardStep = Math.max(1, wizardStep - 1); updateWizard(); });
   function updateWizard() {
+    editorRevision++;
+    listingError.hidden = true;
+    showListingProfileFields(currentClient);
     document.querySelectorAll<HTMLElement>('.wizard-step').forEach((element) => element.classList.toggle('is-active', Number(element.dataset.step) === wizardStep));
     document.querySelectorAll<HTMLElement>('.wizard-progress span').forEach((element, index) => element.classList.toggle('is-active', index < wizardStep));
     wizardBack.hidden = wizardStep === 1; wizardNext.hidden = wizardStep === 4;
     $<HTMLButtonElement>('#wizard-submit')!.hidden = wizardStep !== 4;
   }
 
-  $<HTMLFormElement>('#listing-form')!.addEventListener('submit', async (event) => {
+  function showListingProfileFields(client: Client | null): RentalProfileField[] {
+    const adultLimit = latestAdultBirthDate();
+    const missing = client && wizardStep === 4
+      ? [...new Set([...missingRentalProfileFields('PUBLISH', client, adultLimit), ...requiredByServer])] : [];
+    const account = String(client?.id ?? '');
+    profileInputs.birthDate.max = adultLimit;
+    for (const field of ['phone', 'birthDate'] as const) {
+      const input = profileInputs[field];
+      if (profileFields.dataset.account !== account) {
+        input.value = '';
+        input.setCustomValidity('');
+      }
+      input.disabled = !missing.includes(field);
+      input.closest('label')!.hidden = input.disabled;
+    }
+    profileFields.dataset.account = account;
+    profileFields.hidden = profileInputs.phone.disabled && profileInputs.birthDate.disabled;
+    return missing;
+  }
+
+  function chooseUsernameForListing(message = '') {
+    editorAfterAuth = true;
+    session.needsUsername = true;
+    saveSession();
+    const error = $<HTMLElement>('#social-profile-error')!;
+    error.textContent = message;
+    error.hidden = !message;
+    openDialog('#social-profile-dialog');
+  }
+
+  async function completeListingProfile(submitted: FormData, revision: number): Promise<boolean> {
+    const client = await fetchOwnClient();
+    if (!listingDialog.open || revision !== editorRevision) return false;
+    const sameAccount = profileFields.dataset.account === String(client.id);
+    currentClient = client;
+    const fields = showListingProfileFields(client);
+    if (session.needsUsername || fields.includes('username')) { chooseUsernameForListing(); return false; }
+    const missing = fields.filter(field => field !== 'username');
+    if (!missing.length) return true;
+    const unseen = missing.find(field => !sameAccount || !submitted.has(field));
+    if (unseen) { profileInputs[unseen].focus(); return false; }
+
+    const details = Object.fromEntries(missing.map(field => [field, String(submitted.get(field)).trim()]));
+    if (missing.includes('phone') && !hasContactPhone(details.phone)) {
+      profileInputs.phone.setCustomValidity('Saisissez un numéro français ou un numéro international commençant par + ou 00.');
+    }
+    if (!listingForm.reportValidity()) return false;
+    await api('client/' + client.id, { method: 'PUT', body: JSON.stringify(details) });
+    const saved = await fetchOwnClient();
+    if (!listingDialog.open || revision !== editorRevision) return false;
+    if (saved.id !== client.id) throw new Error('Le compte connecté a changé. Vérifiez le brouillon avant de publier.');
+    currentClient = saved;
+    const remaining = missingRentalProfileFields('PUBLISH', saved, latestAdultBirthDate());
+    if (remaining.includes('username')) { chooseUsernameForListing(); return false; }
+    if (remaining.length) {
+      showListingProfileFields(saved);
+      throw new Error('Votre profil reste à compléter. Vérifiez vos informations avant de publier.');
+    }
+    requiredByServer = [];
+    renderClient(saved);
+    return true;
+  }
+
+  listingForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (wizardStep < 4) { wizardNext.click(); return; }
-    if (!requireAuth()) return;
+    if (!requireAuth()) { editorAfterAuth = true; return; }
     const form = event.currentTarget as HTMLFormElement;
     const submit = $<HTMLButtonElement>('#wizard-submit')!;
+    if (submit.disabled) return;
     const formData = new FormData(form);
+    listingError.hidden = true;
     submit.disabled = true; submit.textContent = 'Publication…';
     try {
       if (!validateListingAvailability(true)) return;
@@ -1540,6 +1679,7 @@ export function mountGoodLeaseWebApp() {
       };
       const upload = new FormData();
       for (const photo of formData.getAll('photos')) if (photo instanceof File && photo.size) upload.append('photos', photo, photo.name);
+      if (!await completeListingProfile(formData, editorRevision)) return;
       const result = await api(`leases/newcommands?createLease=${encodeURIComponent(JSON.stringify(createLease))}`, { method: 'POST', body: upload });
       if (isRecord(result) && result.success === false) throw new Error(String(result.message || result.error || 'Publication refusée.'));
       const leaseId = extractCreatedLeaseId(result);
@@ -1570,7 +1710,20 @@ export function mountGoodLeaseWebApp() {
       trackEvent('listing_published', { listing_id: String(leaseId), item_id: String(leaseId), category_id: categoryId });
       toast('Annonce publiée avec sa période de disponibilité');
       $<HTMLDialogElement>('#listing-dialog')!.close(); form.reset(); await loadAccountData(true); navigate('annonces');
-    } catch (error) { toast(error instanceof Error ? error.message : 'Annonce non publiée.', 'error'); }
+    } catch (error) {
+      listingError.textContent = error instanceof Error ? error.message : 'Annonce non publiée. Réessayez.';
+      listingError.hidden = false;
+      if (listingDialog.open && error instanceof ProfileCompletionRequired) {
+        requiredByServer = error.fields;
+        const fields = showListingProfileFields(currentClient);
+        if (fields.includes('username')) chooseUsernameForListing(error.message);
+        else {
+          const contact = fields.find(field => field !== 'username');
+          if (contact) profileInputs[contact].focus();
+        }
+      }
+      if (listingDialog.open && !token()) { editorAfterAuth = true; requireAuth(); }
+    }
     finally { submit.disabled = false; submit.textContent = 'Publier l’annonce'; }
   });
 
@@ -1762,10 +1915,10 @@ export function mountGoodLeaseWebApp() {
       dataMode.textContent = 'Catalogue GoodLease · mise à jour en arrière-plan';
     }
     const today = new Date().toISOString().slice(0, 10);
-    document.querySelectorAll<HTMLInputElement>('#booking-form input[type=date], #search-form input[type=date], #listing-form input[type=date]').forEach((input) => { if (!input.min) input.min = today; });
-    const adultLimit = new Date();
-    adultLimit.setFullYear(adultLimit.getFullYear() - 18);
-    document.querySelectorAll<HTMLInputElement>('input[name=birthDate]').forEach((input) => { input.max = adultLimit.toISOString().slice(0, 10); });
+    document.querySelectorAll<HTMLInputElement>('#booking-form input[type=date], #search-form input[type=date]').forEach((input) => { if (!input.min) input.min = today; });
+    availabilityStart.min = today; availabilityEnd.min = today;
+    const adultLimit = latestAdultBirthDate();
+    document.querySelectorAll<HTMLInputElement>('input[name=birthDate]').forEach((input) => { input.max = adultLimit; });
     updateAuth(); updateWizard(); renderFavorites();
     await loadBoostConfig();
     const boostReturn = new URLSearchParams(location.search).get('boost');
