@@ -48,6 +48,8 @@ Avant de réserver, posez ces questions au loueur :
 - **Réserver trop tard** : en décembre et pendant la saison des mariages, les photobooths partent vite. Comptez 3 à 4 semaines.
 - **Oublier les invités** : prévenez-les si les photos sont partagées en ligne.
 
+👉 [Voir le matériel photo et vidéo à louer à Lille](/location-photo-video/lille)
+
 ## Vous avez une borne photo qui dort ?
 
 Le photobooth fait partie du matériel événementiel le plus recherché : **12 100 recherches par mois en France pour « location photobooth »**. Pourtant, très peu sont proposés à la location près de chez vous. Si vous avez une borne, un miroir ou un 360 entre deux prestations, [mettez-le en location sur GoodLease](/louer-son-materiel/) : vous fixez le prix, la caution et vos dates.

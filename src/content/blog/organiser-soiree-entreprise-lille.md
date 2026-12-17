@@ -38,6 +38,8 @@ Organiser une soirée d'entreprise, c'est jongler entre le lieu, le budget, les 
 
 👉 Les tarifs à jour à Lille : [Soirée d'entreprise : le matériel à prévoir](/organiser-une-soiree-d-entreprise). Les idées d'animation : [Soirée d'entreprise de fin d'année](/blog/soiree-entreprise-fin-annee/).
 
+👉 À Lille : [la sono](/location-sonorisation/lille), [l'éclairage](/location-eclairage/lille) et [le mobilier](/location-mobilier/lille) à louer.
+
 ## 4. L'animation (J-14)
 
 - [ ] Photobooth ou coin photo
