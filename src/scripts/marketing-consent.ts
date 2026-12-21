@@ -1,3 +1,4 @@
+import { bookingEvents, bookingParameters } from './booking-funnel.ts';
 import { updateWebAnalyticsConsent, webAnalyticsEnvironment } from './web-analytics-context.ts';
 import { updateWebMarketingConsent } from './web-marketing-context.ts';
 import { androidPublicationIntent, createMarketingAttribution, measurementUrl, playStoreUrlWithCampaign, type AttributionPage } from './marketing-attribution.ts';
@@ -91,8 +92,10 @@ let currentItem: { parameters: Record<string, unknown>; page: AttributionPage } 
 let capturePage: (() => AttributionPage) | undefined;
 
 export function trackEvent(event: string, parameters: Record<string, unknown> = {}) {
-  if (!events.has(event)) return false;
-  const safe = { ...eventParameters(parameters), platform: 'web' };
+  if (!events.has(event) && !bookingEvents.has(event)) return false;
+  const fields = bookingEvents.has(event) ? bookingParameters(parameters) : eventParameters(parameters);
+  if (!fields) return false;
+  const safe = { ...fields, platform: 'web' };
   const page = capturePage?.() || {
     page_location: typeof location === 'undefined' ? '' : measurementUrl(location.href),
     page_referrer: typeof document === 'undefined' ? '' : measurementUrl(document.referrer),
@@ -110,7 +113,7 @@ export function initMarketingConsent() {
   try { options = validMarketingOptions(JSON.parse(config.dataset.config || '{}')); } catch { return; }
   if (!options.gtmId && !options.ga4Id && !options.metaPixelId) return;
   const version = consentVersion(options);
-  const win = window as MarketingWindow;
+  const win = window as unknown as MarketingWindow;
   const banner = document.querySelector<HTMLElement>('#marketing-consent-banner')!;
   const dialog = document.querySelector<HTMLDialogElement>('#marketing-consent-dialog')!;
   const form = document.querySelector<HTMLFormElement>('#marketing-consent-form')!;
@@ -254,14 +257,16 @@ export function initMarketingConsent() {
     if (!preferences?.analytics && !preferences?.marketing) return false;
     // Never queue a browser copy of a durable server conversion, including in GTM.
     if (['sign_up', 'listing_published'].includes(event)) return true;
-    pending.push({ event, parameters, page, analytics: Boolean(preferences.analytics && options.ga4Id), marketing: Boolean(preferences.marketing && options.metaPixelId) });
+    const statisticsOnly = bookingEvents.has(event);
+    if (statisticsOnly && !preferences.analytics) return false;
+    pending.push({ event, parameters, page, analytics: Boolean(preferences.analytics && options.ga4Id), marketing: Boolean(!statisticsOnly && preferences.marketing && options.metaPixelId) });
     if (pending.length > 100) pending.shift();
     if (options.gtmId) {
       if (!containerLoaded) return false;
       win.dataLayer!.push({ ecommerce: null });
       const { items, currency, value, ...rest } = parameters;
       win.dataLayer!.push({ event: 'gl_event', gl_event_name: event, gl_parameters: parameters,
-        gl_analytics_consent: preferences.analytics, gl_marketing_consent: preferences.marketing,
+        gl_analytics_consent: preferences.analytics, gl_marketing_consent: !statisticsOnly && preferences.marketing,
         ...rest, ...(items ? { ecommerce: { items, currency, value } } : {}) });
     } else {
       flush();
@@ -288,7 +293,7 @@ export function initMarketingConsent() {
     if (revoking || (!analytics && !marketing)) cleanBrowserUrl();
     scheduleAttributionExpiry();
     updateWebAnalyticsConsent(analytics, options.ga4Id, win);
-    updateWebMarketingConsent(marketing, options.metaPixelId, win);
+    updateWebMarketingConsent(marketing, options.metaPixelId, window);
     banner.hidden = true; dialog.close();
     if (revoking && mustReload) {
       // Block collection before the consent update can flush an engagement event.
@@ -327,14 +332,14 @@ export function initMarketingConsent() {
   scheduleAttributionExpiry();
   loadTags();
   updateWebAnalyticsConsent(Boolean(preferences?.analytics), options.ga4Id, win);
-  updateWebMarketingConsent(Boolean(preferences?.marketing), options.metaPixelId, win);
+  updateWebMarketingConsent(Boolean(preferences?.marketing), options.metaPixelId, window);
   win.addEventListener?.('storage', (event: StorageEvent) => {
     if (event.key !== CONSENT_KEY) return;
     preferences = readConsent(event.newValue, version);
     attribution.updateConsent(preferences || { analytics: false, marketing: false });
     redactPending(); cleanBrowserUrl(); scheduleAttributionExpiry();
     updateWebAnalyticsConsent(Boolean(preferences?.analytics), options.ga4Id, win);
-    updateWebMarketingConsent(Boolean(preferences?.marketing), options.metaPixelId, win);
+    updateWebMarketingConsent(Boolean(preferences?.marketing), options.metaPixelId, window);
     if (options.ga4Id) win[`ga-disable-${options.ga4Id}`] = !preferences?.analytics;
     win.gtag?.('consent', 'update', googleConsent(preferences || { analytics: false, marketing: false }));
     if (!preferences?.marketing) win.fbq?.('consent', 'revoke');

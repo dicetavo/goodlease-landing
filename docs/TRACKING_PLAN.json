@@ -2053,7 +2053,11 @@
       "sign_up",
       "listing_published",
       "app_store_click",
-      "booking_app_handoff",
+      "booking_step",
+      "booking_error",
+      "booking_interrupted",
+      "booking_abandoned",
+      "booking_result",
       "sign_up_form_opened",
       "sign_up_form_started",
       "sign_up_code_requested"
@@ -2071,7 +2075,8 @@
     "notes": [
       "sign_up et listing_published sont émis uniquement par le backend vers GA4 et Meta, selon leurs consentements distincts. Le navigateur ne double aucune de ces conversions.",
       "sign_up observe une inscription réellement terminée côté backend ; le code e-mail web ne déclenche plus CompleteRegistration côté navigateur.",
-      "booking_app_handoff est un transfert vers l’app, jamais une demande acceptée ni un paiement.",
+      "Réservation web locale. Les événements booking_step, booking_error, booking_interrupted, booking_abandoned et booking_result nécessitent le consentement statistique et sont exclus de Meta. Chaque tentative reçoit un attempt_id aléatoire. Les seuls autres paramètres métier sont booking_step et reason. Le serveur confirme les conversions financières.",
+      "Une sortie de page ou 30 minutes sans activité sont des interruptions. Une reprise conserve la même tentative tant que la page reste en mémoire. Le rapport scripts/booking-report.mjs distingue les refus, les annulations, les attentes et les demandes envoyées.",
       "search_term reste exclu sur le web pour préserver les données personnelles ; le rapport natif de termes de recherche n’est pas alimenté.",
       "app_store_click est un clic, pas une installation ; destination_platform indique iOS/Android.",
       "sign_up_form_opened, sign_up_form_started et sign_up_code_requested mesurent les étapes du formulaire web avant le sign_up backend (ouverture, première saisie, code demandé). Ce ne sont pas des conversions ; aucun champ saisi n’est transmis."
@@ -2091,7 +2096,6 @@
     "meta_remaining_events": [
       "CompleteRegistration real signup reception",
       "ListingPublished real publication reception",
-      "booking_app_handoff real UI test",
       "business rental/payment lifecycle reception"
     ],
     "meta_browser_blocker_resolved": true,

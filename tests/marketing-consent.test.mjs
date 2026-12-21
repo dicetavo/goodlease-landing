@@ -402,3 +402,25 @@ test('Google Play : la campagne ne suit le lien qu’avec l’accord statistique
   const refused = browser(options, undefined, { href: campaignUrl }); refused.save(false, false);
   assert.equal(refused.storeClick(play).href, play);
 });
+
+test('les abandons ne sont mesurés qu’avec accord statistique, sans Meta ni champs libres', () => {
+  const data = { attempt_id: 'cf'.repeat(16), booking_step: 'deposit', reason: 'cancel',
+    transactionId: 342, city: 'Lille', value: 100, birthDate: '2000-01-02', secret: 'private' };
+  for (const config of [options, gtmOptions]) {
+    const ads = browser(config); ads.save(false, true);
+    assert.equal(ads.api.trackEvent('booking_abandoned', data), false);
+    assert.ok(!JSON.stringify(ads.win.dataLayer).includes(data.attempt_id));
+    const app = browser(config); app.click('accept');
+    app.win.goodleaseGtm?.loadAnalytics(); app.win.goodleaseGtm?.loadMarketing();
+    assert.equal(app.api.trackEvent('booking_abandoned', data), true);
+    assert.equal(app.api.trackEvent('booking_step', { ...data, booking_step: 'private' }), false);
+    assert.equal(app.api.trackEvent('booking_error', { ...data, reason: 'private' }), false);
+    assert.equal(app.api.trackEvent('booking_step', { ...data, attempt_id: 'private' }), false);
+    app.win.goodleaseGtm?.flush();
+    const [entry] = app.win.dataLayer.filter(e => e[0] === 'event' && e[1] === 'booking_abandoned');
+    assert.deepEqual(copy(entry[2]), { booking_step: 'deposit', attempt_id: data.attempt_id, reason: 'cancel',
+      platform: 'web', page_location: 'https://goodlease.fr/app/', page_referrer: 'https://example.invalid/start' });
+    assert.ok(!JSON.stringify(app.win.fbq.queue).includes('booking_abandoned'));
+    if (config.gtmId) assert.equal(app.win.dataLayer.find(e => e.gl_event_name === 'booking_abandoned').gl_marketing_consent, false);
+  }
+});

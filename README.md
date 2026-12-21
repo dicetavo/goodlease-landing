@@ -16,6 +16,52 @@ npm run preview    # sert dist/ localement
 npm test           # build + tests des routes Cloudflare, du proxy et du consentement
 ```
 
+## Réserver et payer sur le web
+
+Depuis une annonce au tarif journalier, « Réserver en ligne » ouvre le choix des dates
+et de la quantité. Le serveur calcule le prix, les frais et la caution. Une modification
+du total, de la caution ou du mode d’acceptation impose un nouveau devis. La carte est
+saisie dans le formulaire Stripe. Les forfaits week-end et tarifs à la semaine ou au
+mois restent hors de ce parcours.
+
+### Avant la mise en ligne
+
+1. Livrer d’abord le backend GoodLease avec la migration
+   `V20261221_01__booking_deposit_snapshot.sql` et les routes authentifiées
+   `POST /api/bookings/web/{quote,prepare,deposit}`. Les routes existantes
+   `/api/bookings/confirm` et `/api/bookings/abandon` règlent le statut final.
+2. Vérifier la clé publique Stripe du backend et les webhooks dans un environnement
+   de test. Utiliser une API de test pour `GOODLEASE_API_BASE_URL` sur la prévisualisation.
+   Par défaut, le proxy cible la production. Aucune clé secrète Stripe ne va dans le site.
+3. Exécuter `npm test` puis `npm run test:inscription` (WebKit installé via
+   `npx playwright-core install webkit`). Les tests de navigateur simulent Stripe et l’API.
+   En mode test Stripe, contrôler aussi le 3D Secure du loyer puis de la caution, le refus,
+   la reprise après coupure, la réponse du loueur et la libération ou le remboursement.
+4. Vérifier la planification du contrôle des empreintes côté serveur. Après expiration,
+   le locataire autorise une nouvelle empreinte dans **Mes locations**. La couverture
+   reste interrompue tant que cette autorisation manque. Tester la remise bloquée
+   puis le renouvellement sans second paiement du loyer.
+5. Relire les pages d’aide, de confidentialité et de cookies avant publication.
+
+### Mesurer les sorties du parcours
+
+Les cinq événements `booking_*` décrits dans `docs/TRACKING_PLAN.json` utilisent le
+consentement statistique. Vérifier leur réception dans GA4 en prévisualisation.
+Pour obtenir un bilan par dernière étape, exporter les événements GA4 au format
+JSON Lines avec `event_name`, `event_timestamp` en microsecondes et `event_params`
+contenant les paires `key` et `value.string_value` pour `attempt_id`, `booking_step` et `reason`.
+
+```bash
+node --experimental-strip-types scripts/booking-report.mjs < events.ndjson
+```
+
+Le rapport compte chaque tentative une fois. Il distingue les fermetures explicites,
+les refus, les interruptions après 30 minutes, les paiements à vérifier, les demandes
+en attente du loueur et les confirmations. L’identifiant aléatoire reste en mémoire
+jusqu’à la fin de la tentative ou au rechargement. Le refus des statistiques, les
+blocages réseau et les fermetures brutales limitent la mesure. Seul le backend
+confirme une conversion financière.
+
 ## Pages (les slugs matchent l'app Flutter — ne pas les renommer)
 
 | URL | Contenu | Lié depuis l'app |
