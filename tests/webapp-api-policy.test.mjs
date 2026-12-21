@@ -392,3 +392,19 @@ test('profile projection removes private DTO and wallet fields', () => {
     assert.equal(projectedKeys.has(forbidden), false);
   }
 });
+
+test('le paiement web reste limité aux POST authentifiés, sans accès direct aux autres routes Stripe', () => {
+  for (const path of ['bookings/web/quote', 'bookings/web/prepare', 'bookings/web/deposit', 'bookings/confirm',
+    'bookings/abandon', 'client/me/identity-verification']) {
+    const rule = matchWebAppApiRule(path, 'POST');
+    assert.equal(rule.requiresBearer, true);
+    assert.equal(rule.requestBody, path.startsWith('client/') ? 'empty' : 'json');
+    assert.equal(authorizationMatchesRule(rule, ''), false);
+    assert.equal(contentTypeMatchesRule(rule, 'text/plain'), false);
+    assert.equal(matchWebAppApiRule(path, 'GET'), undefined);
+    assert.equal(matchWebAppApiRule(path, 'PUT'), undefined);
+  }
+  for (const path of ['bookings/stripe', 'bookings/web/refund', 'bookings/2/accept', 'stripe/webhook']) {
+    assert.equal(matchWebAppApiRule(path, 'POST'), undefined);
+  }
+});

@@ -42,7 +42,7 @@ export async function renderCatalogueImage(request: Request) {
   if (!url.pathname.startsWith('/images/catalogue/') || !IMAGE_PATH.test(path)) return new Response('Image introuvable.', { status: 404 });
   const cacheUrl = new URL(url); cacheUrl.search = '';
   const key = new Request(cacheUrl, { method: 'GET' });
-  const cache = caches.default;
+  const cache = (caches as CacheStorage & { default: Cache }).default;
   const cached = await cache.match(key);
   if (cached) return request.method === 'HEAD' ? new Response(null, { headers: cached.headers }) : cached;
   try {

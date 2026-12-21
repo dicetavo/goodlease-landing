@@ -254,8 +254,10 @@
   .detail-thumb { @apply h-14 w-16 shrink-0 overflow-hidden rounded-lg border-2 border-transparent opacity-75 transition hover:opacity-100; }
   .detail-thumb.is-active { @apply border-primary opacity-100; }
   .detail-thumb img { @apply h-full w-full object-cover; }
-  .detail-copy { @apply flex flex-col p-8; }
-  .detail-meta { @apply flex items-center justify-between text-xs text-muted; }
+  .detail-copy { @apply flex min-w-0 flex-col p-8; overflow-wrap: anywhere; }
+  .detail-empty-photo { @apply flex min-h-32 flex-1 flex-col items-center justify-center gap-3 text-xs text-muted; }
+  .detail-empty-photo img { @apply h-9 w-9 opacity-60; }
+  .detail-meta { @apply flex flex-wrap items-center justify-between gap-2 pr-8 text-xs text-muted; }
   .detail-copy h2 { @apply mt-5 text-3xl; }
   .detail-title-row { @apply flex items-start gap-3; }
   .detail-title-row h2 { @apply flex-1; }
@@ -274,7 +276,8 @@
   .owner-main small { @apply mt-1 text-xs text-muted; }
   .owner-metrics { @apply mt-1 flex flex-wrap gap-x-3 text-[11px] text-muted; }
   .owner-main .icon-chevron-right { @apply ml-auto h-5 w-5 text-muted; }
-  .detail-book { @apply mt-auto flex items-end justify-between pt-6; }
+  .detail-book { @apply sticky bottom-0 z-10 -mx-8 mt-auto flex items-center justify-between gap-2 border-t border-line bg-surface px-8 py-4; }
+  .booking-trust { @apply mb-5; }
   .detail-book strong { @apply text-2xl; }
   .detail-book small { @apply text-muted; }
   .detail-book p { @apply mt-1 text-[11px] text-muted; }
@@ -503,9 +506,11 @@
   .detail-copy h2 { @apply text-2xl; }
   .open-native-button { @apply mb-4 w-full items-center justify-between rounded-xl bg-primary-100 px-4 py-3 text-left text-xs font-semibold text-primary; }
   .open-native-button { display: flex; }
-  .detail-features { @apply grid-cols-1; }
+  .detail-features { @apply my-3 grid-cols-1; }
   .detail-features span { @apply text-left; }
-  .detail-book { @apply mt-5 gap-3; }
+  .detail-book { @apply -mx-5 gap-3 px-5; }
+  .detail-book strong { @apply text-lg; }
+  .detail-book small { @apply text-xs; }
   .detail-book .app-primary { @apply px-3 text-xs; }
   .auth-dialog, .wizard-dialog, .booking-dialog, .generic-dialog { @apply p-6; }
   .app-dialog { @apply max-h-[90vh] w-[calc(100vw-1.25rem)] rounded-[20px]; }
@@ -790,4 +795,32 @@
     .publish-check-target input { appearance: auto; }
     .publish-check-target input::after { display: none; }
   }
+}
+
+@layer components {
+  .booking-trust { @apply mt-4 rounded-xl bg-canvas p-4 text-xs leading-relaxed; }
+  .booking-trust strong { @apply text-sm; }
+  .booking-trust p { @apply mt-1 text-muted; }
+  .booking-trust a, #booking-terms a { @apply font-semibold text-primary underline underline-offset-2; }
+  .booking-trust a { @apply mr-3 mt-2 inline-block; }
+  #booking-dialog [hidden], #booking-notice:empty { display: none; }
+  #booking-dialog form { @apply grid-cols-1 gap-4; }
+  #booking-dialog .wide, #booking-dialog .price-summary { grid-column: 1 / -1; }
+  #booking-item { @apply mt-1 truncate text-sm text-muted; }
+  #booking-heading { @apply pr-6 outline-none; }
+  #booking-dates { @apply grid min-w-0 gap-4 sm:grid-cols-2; }
+  #booking-dates label { min-width: 0; }
+  #booking-dates input { @apply min-w-0 text-base; }
+  #booking-card { @apply my-2 rounded-xl border border-line px-3 py-4; }
+  #booking-payment h3 { @apply text-base font-semibold; }
+  #booking-payment small, #booking-summary small { @apply block text-xs leading-relaxed text-muted; }
+  #booking-payment .consent-check { @apply mt-4 flex items-start gap-3 font-normal leading-relaxed text-ink; }
+  #booking-payment .consent-check input { @apply mt-0.5 h-4 w-4 shrink-0 p-0 accent-primary; }
+  #booking-summary p { @apply mb-3 text-xs font-semibold text-muted; }
+  #booking-summary .total { @apply border-t border-line pt-3; }
+  #booking-notice { @apply rounded-xl bg-canvas p-3 text-sm leading-relaxed; }
+  #booking-notice.is-error { @apply text-red-700; }
+  #booking-dialog button:disabled { @apply cursor-wait opacity-60; }
+  #booking-dialog.bank-active { position: fixed; inset: 0; z-index: 9999; box-shadow: 0 0 0 150vmax rgba(10,17,30,.6); }
+  body:has(#booking-dialog.bank-active)::before { position: fixed; content: ''; inset: 0; z-index: 9998; }
 }

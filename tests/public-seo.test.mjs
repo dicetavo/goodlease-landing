@@ -26,7 +26,7 @@ const text = (node) => node.value || (node.childNodes || []).map(text).join('');
 const privateValues = ['private@example.invalid', 'PRIVATE-STREET-123', 'PRIVATE-WALLET', '50.123456', '3.123456'];
 const lease = {
   id: 42, title: 'Enceinte <script>alert(1)</script>', description: 'Première ligne\nSon clair & puissant </script><script>alert(2)</script>" onmouseover="alert(3) &lt;em&gt;',
-  priceByPeriod: 12.5, periodType: 'WEEKLY', categoryId: 1, available: true,
+  priceByPeriod: 12.5, bail: 125, periodType: 'WEEKLY', categoryId: 1, available: true,
   sponsored: true,
   averageRating: 4.5, reviewCount: 3, updatedAt: '2026-10-01T12:00:00Z',
   photoUrls: ['javascript:alert(1)', 'https://SECRET-PHOTO:PRIVATE@images.example.invalid/hidden.jpg', 'https://images.example.invalid/enceinte.jpg'],
@@ -72,6 +72,12 @@ test('SEO public : HTML serveur, catalogue, sitemap et confidentialité', async 
       calls.push(url.pathname + url.search);
       if (mode === 'slow') await new Promise((resolve) => setTimeout(resolve, 5_000));
       if (mode === 'outage') return new Response('Unavailable', { status: 503 });
+      if (url.pathname === '/api/bookings/web/prepare') {
+        assert.equal(request.headers.get('authorization'), 'Bearer fixture-token');
+        assert.equal(request.headers.get('x-goodlease-client'), 'web');
+        assert.deepEqual(await request.json(), { leaseId: 42 });
+        return Response.json({ transactionId: 77, clientSecret: 'pi_test_secret_dummy' });
+      }
       if (url.pathname === '/api/leases/newcommands') {
         const listing = JSON.parse(url.searchParams.get('createLease'));
         assert.equal(listing.city, 'Saint André lez Lille');
@@ -152,12 +158,29 @@ test('SEO public : HTML serveur, catalogue, sitemap et confidentialité', async 
       assert.deepEqual(await response.json(), { success: true, leaseId: 999 });
       assert.equal(calls.length, before + 1);
     });
+    await t.test('la préparation du paiement passe par le proxy authentifié sans mise en cache', async () => {
+      const prepare = authorization => mf.dispatchFetch('https://goodlease.fr/api/app/bookings/web/prepare', {
+        method: 'POST', headers: { authorization, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ leaseId: 42 }),
+      });
+      const before = calls.length;
+      assert.equal((await prepare('')).status, 401);
+      assert.equal(calls.length, before);
+      const response = await prepare('Bearer fixture-token');
+      assert.equal(response.status, 200);
+      assert.equal(response.headers.get('cache-control'), 'no-store');
+      assert.equal((await response.json()).transactionId, 77);
+    });
     await t.test('la fiche contient toutes les données publiques sans JavaScript applicatif', async () => {
       const { response, html } = await get('/annonce/42');
       assert.equal(response.status, 200);
       assert.match(h1(html), /Enceinte &lt;script&gt;/);
       assert.match(html, /Première ligne\nSon clair &amp; puissant/);
       assert.match(html, /12,50[^<]*€ \/ semaine/);
+      assert.match(html, /Voir la fiche sur le web/);
+      assert.doesNotMatch(html, /Vérifier les dates et réserver/);
+      assert.match(html, /Empreinte bancaire de 125,00[^<]*€/);
+      assert.match(html, /href="\/cgs\/#annulation"/);
       assert.match(html, /Lille/);
       assert.match(html, /src="https:\/\/images.example.invalid\/enceinte.jpg"/);
       assert.match(html, /href="\/location-sonorisation\/lille"/);

@@ -54,6 +54,11 @@ export function leaseBody(lease: PublicLease, apiBase: string) {
   const locationPath = cityPagePath(lease);
   const images = photos(lease, apiBase);
   const rating = leaseRating(lease);
+  const hold = lease.bail ?? lease.caution;
+  const daily = !lease.periodType || lease.periodType === 'DAILY';
+  const deposit = typeof hold === 'number' && Number.isFinite(hold) && hold >= 0
+    ? hold > 0 ? `Empreinte bancaire de ${formatMoney(hold)}, distincte du loyer.` : 'Sans caution.'
+    : 'Le devis précise si une caution est demandée.';
   const description = typeof lease.description === 'string' ? lease.description : '';
   return `<section class="container-gl py-10 sm:py-16" data-track-item="${id}" data-track-category="${esc(category?.name || 'Matériel')}" data-track-city="${esc(city)}" data-track-price="${leasePrice(lease) ?? ''}">
     <nav aria-label="Fil d’Ariane" class="flex flex-wrap gap-2 text-sm text-muted"><a class="text-primary hover:underline" href="${routes.home}">Accueil</a><span aria-hidden="true">/</span><a class="text-primary hover:underline" href="/catalogue">Catalogue</a>
@@ -66,13 +71,14 @@ export function leaseBody(lease: PublicLease, apiBase: string) {
         <p class="mt-3 text-muted">${esc(city || 'Ville non précisée')}</p>
         <p class="mt-6 text-2xl font-semibold">${esc(priceOf(lease))}</p>
         ${rating ? `<p class="mt-3 text-sm">Note : ${rating.value.toLocaleString('fr-FR')} / 5 (${rating.count} avis)</p>` : ''}
-        <p class="mt-3 text-sm text-muted">Matériel proposé à la location. Les disponibilités pour vos dates sont à vérifier dans l’application.</p>
+        <p class="mt-3 text-sm text-muted">${esc(deposit)} Le récapitulatif indique le loyer et les frais avant le paiement par carte avec Stripe.</p>
         <h2 class="mt-8 text-xl">Description du matériel</h2>
         <p class="mt-3 whitespace-pre-wrap break-words leading-relaxed text-muted">${esc(description || 'Contactez le loueur pour en savoir plus sur ce matériel.')}</p>
         <h2 class="mt-8 text-xl">Préparer votre location</h2>
-        <p class="mt-3 leading-relaxed text-muted">Avant de réserver, confirmez les quantités, les accessoires et les disponibilités avec le loueur. Prévoyez le retrait et la restitution du matériel, puis consultez le dépôt de garantie et les conditions du bail dans GoodLease.</p>
+        <p class="mt-3 leading-relaxed text-muted">Convenez du retrait et des accessoires avec le loueur. Photographiez le matériel à la remise et au retour.</p>
+        <p class="mt-3 text-sm text-primary"><a class="underline" href="/cgs/#annulation">Annulation et remboursement</a> · <a class="underline" href="/securite/">Paiement et caution</a> · <a class="underline" href="/resolution-des-litiges/">En cas de litige</a></p>
         <div class="mt-8 flex flex-wrap gap-3">
-          <a class="btn-primary" href="${pageHref(routes.app)}?open=annonce&amp;id=${id}&amp;web=1">Voir les disponibilités</a>
+          <a class="btn-primary" href="${pageHref(routes.app)}?open=annonce&amp;id=${id}&amp;web=1">${daily ? 'Vérifier les dates et réserver' : 'Voir la fiche sur le web'}</a>
           <a class="btn-secondary" href="goodlease://annonce/${id}">Ouvrir dans l’app mobile</a>
         </div>
         <p class="mt-5 text-sm text-muted">Télécharger GoodLease : <a class="text-primary underline" href="${esc(stores.appStore)}">App Store</a> · <a class="text-primary underline" href="${esc(stores.playStore)}">Google Play</a></p>

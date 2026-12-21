@@ -246,6 +246,13 @@ export function matchWebAppApiRule(rawPath: string, rawMethod: string): WebAppAp
       requestBody: 'multipart',
     };
   }
+  if (method === 'POST' && ['bookings/web/quote', 'bookings/web/prepare', 'bookings/web/deposit',
+    'bookings/confirm', 'bookings/abandon'].includes(path)) {
+    return { path, method, requiresBearer: true, requestBody: 'json' };
+  }
+  if (method === 'POST' && path === 'client/me/identity-verification') {
+    return { path, method, requiresBearer: true, requestBody: 'empty' };
+  }
   if (method === 'POST' && path === 'booking-periods') {
     return { path, method: 'POST', requiresBearer: true, requestBody: 'json' };
   }

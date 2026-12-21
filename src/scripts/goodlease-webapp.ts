@@ -1,3 +1,4 @@
+import { BookingError, mountBookingCheckout } from './booking-checkout.ts';
 import { initMarketingConsent, trackEvent } from './marketing-consent.ts';
 import { androidPublicationIntent } from './marketing-attribution.ts';
 import { webAnalyticsHeaders, identifyWebAnalytics } from './web-analytics-context.ts';
@@ -137,8 +138,9 @@ const asArray = (value: unknown): JsonRecord[] => {
 };
 
 export function mountGoodLeaseWebApp() {
-  const root = document.querySelector<HTMLElement>('.webapp');
-  if (!root || root.dataset.mounted === 'true') return;
+  const container = document.querySelector<HTMLElement>('.webapp');
+  if (!container || container.dataset.mounted === 'true') return;
+  const root = container;
   root.dataset.mounted = 'true';
 
   const $ = <T extends Element>(selector: string) => document.querySelector<T>(selector);
@@ -188,7 +190,7 @@ export function mountGoodLeaseWebApp() {
   const categoryOf = (listing: Listing) => categoryNames[listing.categoryId || 0] || listing.category || 'Matériel';
   const matchesCategory = (listing: Listing, selectedId: number) => listingCategoryIncludes(selectedId,
     listing.categoryId || Number(Object.keys(categoryNames).find((id) => categoryNames[Number(id)] === listing.category)) || 0);
-  const depositOf = (listing: Listing | null | undefined) => listing?.caution ?? listing?.bail ?? 0;
+  const periodOf = (item: Listing) => item.periodType === 'MONTHLY' ? 'mois' : item.periodType === 'WEEKLY' ? 'semaine' : item.periodType === 'HOURLY' ? 'heure' : 'jour';
   const esc = (value: unknown) => String(value ?? '').replace(/[&<>'"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' })[char]!);
   const token = () => session.accessToken || session.token;
   const cityOf = (listing: Listing) => listing.city || listing.address?.city || 'À proximité';
@@ -299,6 +301,9 @@ export function mountGoodLeaseWebApp() {
     if (!(options.body instanceof FormData) && options.body !== undefined) headers.set('Content-Type', 'application/json');
     const anonymousAuthRoute = /^auth\/(?:login|refresh|forgot-password|register\/|google\/login|apple\/web\/)/.test(path);
     if (token() && !anonymousAuthRoute) headers.set('Authorization', `Bearer ${token()}`);
+    if (path.startsWith('bookings/') || path === 'client/me/identity-verification' || path === 'client/me') {
+      options = { ...options, signal: options.signal ?? AbortSignal.timeout(30000) };
+    }
     const response = await fetch(`/api/app/${path.replace(/^\//, '')}`, { ...options, headers });
     const raw = await response.text();
     const contentType = response.headers.get('content-type') || '';
@@ -335,6 +340,10 @@ export function mountGoodLeaseWebApp() {
       if (result.response.status === 409 && isRecord(body) && body.status === 'PROFILE_COMPLETION_REQUIRED') {
         throw new ProfileCompletionRequired(typeof body.message === 'string' ? body.message : 'Complétez votre profil pour continuer.', body.missingFields);
       }
+      if (path.startsWith('bookings/') || path === 'client/me/identity-verification') {
+        const code = isRecord(body) && typeof body.status === 'string' ? body.status : '';
+        throw new BookingError(code || 'UNKNOWN');
+      }
       throw new Error(typeof message === 'string' && message ? message : 'Une erreur est survenue.');
     }
     return result.body;
@@ -366,7 +375,7 @@ export function mountGoodLeaseWebApp() {
     const profileLink = showProfileLink && !listing.isDemo && listing.clientId
       ? `<a href="/profil/${encodeURIComponent(listing.clientId)}" class="card-profile-link" data-profile="${esc(listing.clientId)}">${iconMarkup('account')}<span>Profil du loueur</span>${iconMarkup('chevron-right')}</a>`
       : '';
-    return `<article class="market-card" data-id="${esc(id)}"><a href="${href}" class="market-card-link" data-detail="${esc(id)}" aria-label="Voir l’annonce ${esc(listing.title)}"><div class="market-card-image"><img src="${esc(imageOf(listing))}" alt="${esc(listing.title)}" loading="lazy" />${sponsoredBadge}${badge}</div><div class="card-body"><div class="card-meta"><span>${esc(categoryOf(listing))}</span>${rating}</div><h3>${esc(listing.title)}</h3><p>${iconMarkup('location', 'inline')} ${esc(cityOf(listing))}${listing.distanceKm != null ? ` · ${esc(listing.distanceKm)} km` : ''}</p><strong>${money(listing.priceByPeriod || 0)} <small>/ jour</small></strong></div></a><button type="button" class="favorite-button ${liked ? 'is-liked' : ''}" data-favorite="${esc(id)}" aria-label="${liked ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${iconMarkup(liked ? 'favorite' : 'favorite-border')}</button>${profileLink}</article>`;
+    return `<article class="market-card" data-id="${esc(id)}"><a href="${href}" class="market-card-link" data-detail="${esc(id)}" aria-label="Voir l’annonce ${esc(listing.title)}"><div class="market-card-image"><img src="${esc(imageOf(listing))}" alt="${esc(listing.title)}" loading="lazy" />${sponsoredBadge}${badge}</div><div class="card-body"><div class="card-meta"><span>${esc(categoryOf(listing))}</span>${rating}</div><h3>${esc(listing.title)}</h3><p>${iconMarkup('location', 'inline')} ${esc(cityOf(listing))}${listing.distanceKm != null ? ` · ${esc(listing.distanceKm)} km` : ''}</p><strong>${money(listing.priceByPeriod || 0)} <small>/ ${periodOf(listing)}</small></strong></div></a><button type="button" class="favorite-button ${liked ? 'is-liked' : ''}" data-favorite="${esc(id)}" aria-label="${liked ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${iconMarkup(liked ? 'favorite' : 'favorite-border')}</button>${profileLink}</article>`;
   }
 
   function profileListingMarkup(listing: Listing) {
@@ -472,6 +481,9 @@ export function mountGoodLeaseWebApp() {
         else delete dialog.dataset.mode;
       }
       dialog.showModal();
+      if (selector === '#register-dialog') checkout.authStep('registration');
+      if (selector === '#verify-dialog') checkout.authStep('code');
+      if (selector === '#social-profile-dialog') checkout.authStep('profile');
       if (selector === '#auth-dialog' && publishPending) {
         const title = $<HTMLElement>('#auth-title')!;
         title.tabIndex = -1;
@@ -497,7 +509,8 @@ export function mountGoodLeaseWebApp() {
   });
   document.querySelectorAll<HTMLDialogElement>('dialog').forEach((dialog) => {
     const dismiss = () => {
-      if (dialog.id === 'social-profile-dialog') return;
+      if (dialog.id === 'social-profile-dialog' || dialog.dataset.busy === 'true') return;
+      if (['auth-dialog', 'register-dialog', 'verify-dialog'].includes(dialog.id)) checkout.loginClosed();
       dialog.close();
       if (!publishPending) {
         if (['auth-dialog', 'register-dialog', 'verify-dialog'].includes(dialog.id)) editorAfterAuth = false;
@@ -539,7 +552,6 @@ export function mountGoodLeaseWebApp() {
     $('[data-close-generic]')?.addEventListener('click', () => $<HTMLDialogElement>('#generic-dialog')?.close(), { once: true });
   }
 
-  const isMobileBrowser = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
   function openNativeApp(kind: 'annonce' | 'profil', id: string, fallback?: () => void) {
     const canonical = `${SITE_ORIGIN}/${kind}/${encodeURIComponent(id)}`;
     if (/Android/i.test(navigator.userAgent)) {
@@ -589,7 +601,7 @@ export function mountGoodLeaseWebApp() {
     if (!selectedListing) { toast('Cette annonce n’est plus disponible.', 'error'); return; }
     const listing = selectedListing;
     if (listing.isDemo) {
-      $<HTMLElement>('#detail-content')!.innerHTML = `<div class="detail-image"><img src="${esc(imageOf(listing))}" alt="${esc(listing.title)}" /></div><div class="detail-copy"><div class="detail-meta"><span class="verified-pill static">Aperçu hors ligne</span></div><h2>${esc(listing.title)}</h2><p class="detail-place">${iconMarkup('location', 'inline')} ${esc(cityOf(listing))}</p><p>${esc(listing.description || '')}</p><div class="detail-book"><div><strong>${money(listing.priceByPeriod || 0)}</strong><small> / jour</small></div><button class="app-primary" data-close-detail>Fermer</button></div></div>`;
+      $<HTMLElement>('#detail-content')!.innerHTML = `<div class="detail-image"><img src="${esc(imageOf(listing))}" alt="${esc(listing.title)}" /></div><div class="detail-copy"><div class="detail-meta"><span class="verified-pill static">Aperçu hors ligne</span></div><h2>${esc(listing.title)}</h2><p class="detail-place">${iconMarkup('location', 'inline')} ${esc(cityOf(listing))}</p><p>${esc(listing.description || '')}</p><div class="detail-book"><div><strong>${money(listing.priceByPeriod || 0)}</strong><small> / ${periodOf(listing)}</small></div><button class="app-primary" data-close-detail>Fermer</button></div></div>`;
       openDialog('#detail-dialog');
       $('[data-close-detail]')?.addEventListener('click', () => $<HTMLDialogElement>('#detail-dialog')?.close(), { once: true });
       return;
@@ -601,23 +613,60 @@ export function mountGoodLeaseWebApp() {
     if (listing.clientId) {
       try { owner = await api(`client/${encodeURIComponent(listing.clientId)}`); } catch { owner = null; }
     }
+    if (selectedListing !== listing) return;
     const ownerName = clientName(owner);
     const ownerVerified = owner?.identityVerified === true;
-    const rating = typeof listing.averageRating === 'number'
+    const rating = typeof listing.averageRating === 'number' && listing.averageRating > 0 && listing.averageRating <= 5 && (listing.reviewCount || 0) > 0
       ? `<span>${iconMarkup('star', 'inline')} ${esc(listing.averageRating.toFixed(1))}${typeof listing.reviewCount === 'number' ? ` · ${esc(listing.reviewCount)} avis` : ''}</span>`
-      : '<span>Nouvelle annonce</span>';
-    const ownerRating = typeof owner?.averageRating === 'number' ? `${iconMarkup('star', 'inline')} ${esc(owner.averageRating)}` : '';
+      : '<span>Aucun avis publié</span>';
+    const ownerRating = typeof owner?.averageRating === 'number' && owner.averageRating > 0 && owner.averageRating <= 5 && Number(owner.reviewsCount) > 0 ? `${iconMarkup('star', 'inline')} ${esc(owner.averageRating)}` : '';
     const ownerReviews = typeof owner?.reviewsCount === 'number' ? `${esc(owner.reviewsCount)} avis` : '';
+    const memberSince = formatMonthYear(owner?.memberSince);
     const ownerListings = typeof owner?.listingsCount === 'number' ? `${esc(owner.listingsCount)} annonce${owner.listingsCount > 1 ? 's' : ''}` : '';
     const ownerCard = listing.clientId
-      ? `<section class="owner-card"><div class="owner-card-heading"><span>Le loueur</span><button type="button" class="owner-share" data-share-kind="profil" data-share-id="${esc(listing.clientId)}" data-share-title="${esc(ownerName)}">${iconMarkup('share')}<span>Partager le profil</span></button></div><a class="owner-main" href="/profil/${esc(listing.clientId)}" data-profile="${esc(listing.clientId)}">${profileAvatarMarkup(owner, ownerName)}<div><strong>${esc(ownerName)}${ownerVerified ? ' · Identité vérifiée' : ''}</strong><small>Voir le profil public et toutes ses annonces</small><span class="owner-metrics">${[ownerRating, ownerReviews, ownerListings].filter(Boolean).join('<span aria-hidden="true">•</span>')}</span></div>${iconMarkup('chevron-right')}</a></section>`
+      ? `<section class="owner-card"><div class="owner-card-heading"><span>Le loueur</span><button type="button" class="owner-share" data-share-kind="profil" data-share-id="${esc(listing.clientId)}" data-share-title="${esc(ownerName)}">${iconMarkup('share')}<span>Partager le profil</span></button></div><a class="owner-main" href="/profil/${esc(listing.clientId)}" data-profile="${esc(listing.clientId)}">${profileAvatarMarkup(owner, ownerName)}<div><strong>${esc(ownerName)}${ownerVerified ? ' · Identité vérifiée' : ''}</strong><small>Voir le profil public et toutes ses annonces</small><span class="owner-metrics">${[ownerRating, ownerReviews, ownerListings, memberSince ? 'Membre depuis ' + esc(memberSince) : ''].filter(Boolean).join('<span aria-hidden="true">•</span>')}</span></div>${iconMarkup('chevron-right')}</a></section>`
       : '';
+    const daily = !listing.periodType || listing.periodType === 'DAILY';
+    const hold = listing.bail ?? listing.caution;
+    const knownHold = typeof hold === 'number' && Number.isFinite(hold) && hold >= 0;
+    const trust = `<section class="booking-trust">
+      <strong>${!knownHold ? 'Dépôt de garantie' : hold > 0 ? 'Caution de ' + money(hold) : 'Sans caution'}</strong>
+      <p>${!knownHold ? 'Le devis précise si une caution est demandée.' : hold > 0 ? 'Empreinte bancaire distincte du loyer. Si elle expire, vous pourrez la renouveler dans Mes locations.' : 'Aucune empreinte de garantie prévue pour cette annonce.'}</p>
+      <p>Vérifiez les frais avant de payer par carte avec Stripe. Faites l’état des lieux à la remise et au retour.</p>
+      <a href="/cgs/#annulation" target="_blank" rel="noopener">Annulation et remboursement</a>
+      <a href="/resolution-des-litiges/" target="_blank" rel="noopener">En cas de litige</a>
+    </section>`;
     const detailPhotos = (listing.photoUrls || []).map((photo) => publicImageUrl(photo, '')).filter(Boolean);
     const mainDetailPhoto = detailPhotos[0] || '/og-default.png';
     const detailThumbs = detailPhotos.length > 1
       ? `<div class="detail-thumbs" role="group" aria-label="Photos de l’annonce">${detailPhotos.map((photo, index) => `<button type="button" class="detail-thumb ${index === 0 ? 'is-active' : ''}" data-detail-photo="${esc(photo)}" aria-label="Photo ${index + 1}"><img src="${esc(photo)}" alt="" loading="lazy" /></button>`).join('')}</div>`
       : '';
-    $<HTMLElement>('#detail-content')!.innerHTML = `<div class="detail-image"><img id="detail-main-photo" src="${esc(mainDetailPhoto)}" alt="${esc(listing.title)}" />${detailThumbs}</div><div class="detail-copy"><div class="detail-meta">${ownerVerified ? `<span class="verified-pill static">${iconMarkup('verified', 'inline')} Identité vérifiée</span>` : '<span></span>'}${rating}</div><div class="detail-title-row"><h2>${esc(listing.title)}</h2><button class="icon-button" data-share-kind="annonce" data-share-id="${esc(listing.id)}" data-share-title="${esc(listing.title)}" aria-label="Partager l’annonce">${iconMarkup('share')}</button></div><button class="open-native-button" data-open-native="annonce" data-open-id="${esc(listing.id)}">Ouvrir cette annonce dans l’app ${iconMarkup('chevron-right')}</button><p class="detail-place">${iconMarkup('location', 'inline')} ${esc(cityOf(listing))}${listing.distanceKm != null ? ` · ${esc(listing.distanceKm)} km` : ''}</p><p>${esc(listing.description || 'Consultez les informations de cette annonce GoodLease.')}</p><div class="detail-features"><span>${iconMarkup('inventory', 'inline')} ${esc(listing.quantity || 1)} disponible${(listing.quantity || 1) > 1 ? 's' : ''}</span><span>${iconMarkup('swap', 'inline')} ${esc(listing.handoutOption || 'Retrait')}</span><span>${iconMarkup('payment', 'inline')} Paiement sécurisé</span></div>${ownerCard}<div class="detail-book"><div><strong>${money(listing.priceByPeriod || 0)}</strong><small> / jour</small><p>Dépôt de garantie : ${money(depositOf(listing))}</p></div><button class="app-primary" data-action="book">Vérifier les disponibilités</button></div></div>`;
+    const photoMarkup = detailPhotos.length
+      ? `<img id="detail-main-photo" src="${esc(mainDetailPhoto)}" alt="${esc(listing.title)}" />${detailThumbs}`
+      : '<div class="detail-empty-photo"><img src="/mark.svg" alt="" />Photo indisponible</div>';
+    $<HTMLElement>('#detail-content')!.innerHTML = `
+      <div class="detail-image">${photoMarkup}</div>
+      <div class="detail-copy">
+        <div class="detail-meta">${ownerVerified ? `<span class="verified-pill static">${iconMarkup('verified', 'inline')} Identité vérifiée</span>` : '<span></span>'}${rating}</div>
+        <div class="detail-title-row"><h2>${esc(listing.title)}</h2>
+          <button class="icon-button" data-share-kind="annonce" data-share-id="${esc(listing.id)}" data-share-title="${esc(listing.title)}" aria-label="Partager l’annonce">${iconMarkup('share')}</button>
+        </div>
+        <p class="detail-place">${iconMarkup('location', 'inline')} ${esc(cityOf(listing))}${listing.distanceKm != null ? ` · ${esc(listing.distanceKm)} km` : ''}</p>
+        ${listing.description ? `<p>${esc(listing.description)}</p>` : ''}
+        <div class="detail-features">
+          <span>${iconMarkup('inventory', 'inline')} ${esc(listing.quantity || 1)} unité${(listing.quantity || 1) > 1 ? 's' : ''}</span>
+          <span>${iconMarkup('swap', 'inline')} ${esc(listing.handoutOption || 'Retrait')}</span>
+          <span>${iconMarkup('payment', 'inline')} Paiement Stripe</span>
+        </div>
+        ${ownerCard}${trust}
+        ${daily ? `<button class="open-native-button" data-open-native="annonce" data-open-id="${esc(listing.id)}">Ouvrir cette annonce dans l’app ${iconMarkup('chevron-right')}</button>`
+          : '<p>La réservation en ligne est disponible pour les tarifs à la journée. Consultez ce tarif dans l’app.</p>'}
+        <div class="detail-book">
+          <div><strong>${money(listing.priceByPeriod || 0)}</strong><small> / ${periodOf(listing)}</small></div>
+          ${daily ? '<button class="app-primary" data-action="book">Réserver en ligne</button>'
+            : `<button class="app-primary" data-open-native="annonce" data-open-id="${esc(listing.id)}">Ouvrir dans l’app</button>`}
+        </div>
+      </div>`;
     openDialog('#detail-dialog');
   }
 
@@ -700,7 +749,8 @@ export function mountGoodLeaseWebApp() {
 
   function statusLabel(value: unknown) {
     const labels: Record<string, string> = {
-      PENDING_ACCEPTANCE: 'À confirmer', PENDING_VALIDATION: 'À valider', PENDING_DELIVERY: 'Remise à préparer',
+      PENDING_PAYMENT: 'Paiement à vérifier', REFUND_PENDING: 'Remboursement en cours', FAILED: 'Paiement échoué',
+      PENDING_IDENTITY: 'Identité à vérifier', PENDING_ACCEPTANCE: 'En attente du loueur', PENDING_VALIDATION: 'À valider', PENDING_DELIVERY: 'Remise à préparer',
       DELIVERY_CONFIRMED: 'En cours', VALIDATED: 'Validée', IN_PROGRESS: 'En cours', PENDING_RETURN: 'Retour attendu',
       COMPLETED: 'Terminée', DISPUTED: 'Litige', REFUNDED: 'Remboursée', CANCELLED: 'Annulée',
     };
@@ -744,7 +794,25 @@ export function mountGoodLeaseWebApp() {
       const from = formatDate(booking.startDate || transaction.startDate || transaction.leaseStartDate);
       const to = formatDate(booking.endDate || transaction.endDate || transaction.leaseEndDate);
       const range = [from, to].filter(Boolean).join(' – ');
-      return `<article class="booking-card"><img src="${esc(photo)}" alt="${esc(title)}" /><div class="grow"><div class="status status-confirmed">${esc(statusLabel(booking.transactionStatus || booking.status || transaction.status))}</div><h3>${esc(title)}</h3><p>${esc(range || 'Dates à consulter')}</p><small>Réservation n° ${esc(transactionId)}</small></div><div class="booking-actions"><strong>${money(Number(booking.amount || transaction.amount || 0))}</strong>${transactionId ? `<button class="app-secondary" data-contract-id="${esc(transactionId)}">Voir le contrat</button>` : ''}${leaseId ? `<button class="app-primary" data-open-native="annonce" data-open-id="${esc(leaseId)}">Continuer dans l’app</button>` : '<button class="app-primary" data-action="native-feature">Continuer dans l’app</button>'}</div></article>`;
+      const status = String(booking.transactionStatus || booking.status || transaction.status);
+      const depositStatus = String(booking.depositStatus || '');
+      const depositCents = Math.round(Number(booking.depositAmount) * 100);
+      const depositLabels: Record<string, string> = { AUTHORIZED: 'autorisée', PENDING: 'à vérifier', EXPIRED: 'expirée',
+        CANCELLED: 'libérée', RELEASED: 'libérée', CAPTURED: 'prélevée', REFUNDED: 'remboursée', FAILED: 'refusée' };
+      const depositLine = depositCents > 0
+        ? `<small>Caution ${money(depositCents / 100)} · ${esc(depositLabels[depositStatus] || 'à vérifier')}</small>` : '';
+      const renewable = depositCents > 0 && ['PENDING_ACCEPTANCE','PENDING_VALIDATION','PENDING_DELIVERY','DELIVERY_CONFIRMED','VALIDATED'].includes(status)
+        && ['AUTHORIZED', 'PENDING', 'EXPIRED'].includes(depositStatus);
+      const action = status === 'PENDING_PAYMENT' || status === 'PENDING_IDENTITY' || renewable
+        ? `<button class="app-primary" data-resume-booking="${esc(transactionId)}" data-hold="${renewable ? depositCents : ''}">${renewable
+          ? depositStatus === 'EXPIRED' ? 'Renouveler la caution' : 'Vérifier la caution' : 'Vérifier le paiement'}</button>`
+        : leaseId ? `<button class="app-primary" data-open-native="annonce" data-open-id="${esc(leaseId)}">Continuer dans l’app</button>` : '';
+      const contract = transactionId && !['PENDING_PAYMENT', 'PENDING_ACCEPTANCE', 'PENDING_IDENTITY', 'FAILED', 'CANCELLED', 'REFUNDED', 'REFUND_PENDING'].includes(status)
+        ? `<button class="app-secondary" data-contract-id="${esc(transactionId)}">Voir le contrat</button>` : '';
+      return `<article class="booking-card"><img src="${esc(photo)}" alt="${esc(title)}" /><div class="grow">
+        <div class="status">${esc(statusLabel(status))}</div><h3>${esc(title)}</h3><p>${esc(range || 'Dates à consulter')}</p>
+        <small>Réservation n° ${esc(transactionId)}</small>${depositLine}</div>
+        <div class="booking-actions"><strong>Loyer ${money(Number(booking.amount || transaction.amount || 0))}</strong>${contract}${action}</div></article>`;
     }).join('');
   }
 
@@ -1135,9 +1203,7 @@ export function mountGoodLeaseWebApp() {
     if (action === 'book') {
       $<HTMLDialogElement>('#detail-dialog')?.close();
       if (!selectedListing || selectedListing.isDemo) return;
-      const form = $<HTMLFormElement>('#booking-form')!;
-      (form.elements.namedItem('listingId') as HTMLInputElement).value = String(selectedListing.id);
-      updateBookingSummary(); openDialog('#booking-dialog');
+      checkout.start(selectedListing);
     }
     if (action === 'stripe') void openStripe();
     if (action === 'cashout') void openCashout();
@@ -1172,8 +1238,7 @@ export function mountGoodLeaseWebApp() {
     if (detailElement?.dataset.detail) {
       event.preventDefault();
       const id = detailElement.dataset.detail;
-      if (isMobileBrowser() && /^\d+$/.test(id)) openNativeApp('annonce', id, () => void showDetail(id));
-      else void showDetail(id);
+      void showDetail(id);
       return;
     }
     const detailPhotoElement = target.closest<HTMLElement>('[data-detail-photo]');
@@ -1209,6 +1274,12 @@ export function mountGoodLeaseWebApp() {
     }
     const chatElement = target.closest<HTMLElement>('[data-chat-id]');
     if (chatElement?.dataset.chatId) { void openChat(Number(chatElement.dataset.chatId)); return; }
+    const resume = target.closest<HTMLElement>('[data-resume-booking]');
+    if (resume) {
+      checkout.resume(Number(resume.dataset.resumeBooking), resume.closest('article')?.querySelector('h3')?.textContent || 'Location',
+        Number(resume.dataset.hold));
+      return;
+    }
     const contractElement = target.closest<HTMLElement>('[data-contract-id]');
     if (contractElement?.dataset.contractId) { void downloadContract(Number(contractElement.dataset.contractId)); return; }
     const notificationElement = target.closest<HTMLElement>('[data-notification-id]');
@@ -1287,7 +1358,7 @@ export function mountGoodLeaseWebApp() {
     dialog.close();
     if (session.needsUsername) { openDialog('#social-profile-dialog'); return; }
     toast(from === '#verify-dialog' ? 'Votre compte est activé' : 'Connexion réussie');
-    resumePublication(); await loadAccountData();
+    checkout.authenticated(); resumePublication(); await loadAccountData();
   }
 
   const appleButton = $<HTMLButtonElement>('#publish-apple')!;
@@ -1457,7 +1528,7 @@ export function mountGoodLeaseWebApp() {
       requiredByServer = requiredByServer.filter(field => field !== 'username');
       sendDeclaredSource(declaredSource);
       form.reset();
-      $<HTMLDialogElement>('#social-profile-dialog')!.close(); toast('Connexion réussie'); resumePublication(); await loadAccountData();
+      $<HTMLDialogElement>('#social-profile-dialog')!.close(); toast('Connexion réussie'); checkout.authenticated(); resumePublication(); await loadAccountData();
     } catch (caught) {
       error.textContent = caught instanceof Error ? caught.message : 'Ce nom d’utilisateur ne peut pas être utilisé.';
       error.hidden = false;
@@ -1727,21 +1798,11 @@ export function mountGoodLeaseWebApp() {
     finally { submit.disabled = false; submit.textContent = 'Publier l’annonce'; }
   });
 
-  function updateBookingSummary() {
-    const form = $<HTMLFormElement>('#booking-form')!;
-    const from = new Date((form.elements.namedItem('from') as HTMLInputElement).value);
-    const to = new Date((form.elements.namedItem('to') as HTMLInputElement).value);
-    const days = Number.isFinite(from.getTime()) && Number.isFinite(to.getTime()) ? Math.max(1, Math.ceil((to.getTime() - from.getTime()) / 86400000) + 1) : 1;
-    const rent = days * (selectedListing?.priceByPeriod || 0);
-    $<HTMLElement>('#booking-summary')!.innerHTML = `<div><span>${days} jour${days > 1 ? 's' : ''} × ${money(selectedListing?.priceByPeriod || 0)}</span><strong>${money(rent)}</strong></div><div><span>Frais de service (5 %)</span><strong>${money(rent * .05)}</strong></div><hr><div class="total"><span>Total</span><strong>${money(rent * 1.05)}</strong></div><small>Dépôt de garantie autorisé séparément : ${money(depositOf(selectedListing))}</small>`;
-  }
-  document.querySelectorAll<HTMLInputElement>('#booking-form input[type=date]').forEach((input) => input.addEventListener('change', updateBookingSummary));
-  $<HTMLFormElement>('#booking-form')!.addEventListener('submit', (event) => {
-    event.preventDefault();
-    $<HTMLDialogElement>('#booking-dialog')!.close();
-    if (!selectedListing) return;
-    if (!selectedListing.isDemo) trackEvent('booking_app_handoff', { item_id: String(selectedListing.id) });
-    nativeOnly('Finaliser dans l’app mobile', 'La réservation et l’autorisation de paiement Stripe doivent être confirmées dans l’app GoodLease. Aucun créneau n’a été bloqué sur le web.', 'annonce', String(selectedListing.id));
+  const checkout = mountBookingCheckout({
+    api, money, signedIn: () => !!token(), profile: fetchOwnClient,
+    login: () => openDialog('#auth-dialog'),
+    username: () => openDialog('#social-profile-dialog'),
+    reservations: () => navigate('reservations'),
   });
 
   $<HTMLFormElement>('#cashout-form')!.addEventListener('submit', async (event) => {
@@ -1890,7 +1951,6 @@ export function mountGoodLeaseWebApp() {
     const kind = pathMatch?.[1] || query.get('open');
     const id = pathMatch?.[2] || query.get('id');
     if (!id || !/^[1-9]\d{0,18}$/.test(id) || (kind !== 'annonce' && kind !== 'profil')) return;
-    const shouldOpenNative = isMobileBrowser() && query.get('web') !== '1';
     if (kind === 'profil') {
       await showProfile(id);
       return;
@@ -1903,8 +1963,7 @@ export function mountGoodLeaseWebApp() {
         else throw new Error('Annonce indisponible.');
       } catch { toast('Cette annonce n’est plus disponible.', 'error'); return; }
     }
-    if (shouldOpenNative) openNativeApp('annonce', id, () => void showDetail(id));
-    else await showDetail(id);
+    await showDetail(id);
   }
 
   async function initialize() {
@@ -1915,7 +1974,7 @@ export function mountGoodLeaseWebApp() {
       dataMode.textContent = 'Catalogue GoodLease · mise à jour en arrière-plan';
     }
     const today = new Date().toISOString().slice(0, 10);
-    document.querySelectorAll<HTMLInputElement>('#booking-form input[type=date], #search-form input[type=date]').forEach((input) => { if (!input.min) input.min = today; });
+    document.querySelectorAll<HTMLInputElement>('#search-form input[type=date]').forEach((input) => { if (!input.min) input.min = today; });
     availabilityStart.min = today; availabilityEnd.min = today;
     const adultLimit = latestAdultBirthDate();
     document.querySelectorAll<HTMLInputElement>('input[name=birthDate]').forEach((input) => { input.max = adultLimit; });
