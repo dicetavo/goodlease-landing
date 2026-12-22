@@ -330,6 +330,8 @@ test('SEO public : HTML serveur, catalogue, sitemap et confidentialité', async 
         const decoration = (await get('/location-decoration/lille')).html;
         assert.match(decoration, /text-muted">Décoration et réception<\/p>\s*<h3[^>]*>Arche fleurie/);
         assert.doesNotMatch(decoration, /Chaise pliante/, 'Le mobilier n’est plus rangé sous la réception');
+        assert.match(decoration, /Où louer de la décoration de mariage à Lille/, 'La page déco Lille répond à la recherche « décoration mariage lille »');
+        assert.match(decoration, /href="\/location-materiel-mariage"/);
         const vaisselle = (await get('/location-vaisselle/lille')).html;
         assert.match(vaisselle, /Lot de 50 assiettes/, 'La vaisselle publiée dans Divers reste sur sa page');
         const wedding = (await get('/location-materiel-mariage')).html;
