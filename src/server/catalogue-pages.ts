@@ -1,7 +1,7 @@
 import { site } from '../config';
 import {
   apiBaseUrl, areasFor, catalogueGroups, canonicalCategoryCity, categories, categoryBySlug, categoryMatches,
-  fetchCatalogue, inArea, leaseLastmod, leasePath, type PublicLease,
+  fetchCatalogue, homeSelection, inArea, leaseLastmod, leasePath, type PublicLease,
 } from './public-catalogue';
 import { MIN_INDEXABLE_LISTINGS, type RentalCategory } from './catalogue-content';
 import { listingCards, locationLinks, unavailableCatalogue } from './catalogue-html';
@@ -174,7 +174,7 @@ export async function renderCatalogueHome(context: PublicPageContext) {
   let cards: string; let links = ''; let failed = false;
   try {
     const leases = await fetchCatalogue(apiBase, undefined, 'recommended');
-    cards = listingCards(leases.slice(0, 8), apiBase); links = locationLinks(leases);
+    cards = listingCards(homeSelection(leases), apiBase); links = locationLinks(leases);
   } catch { cards = unavailableCatalogue(); failed = true; }
   const headers = new Headers(shell.headers);
   headers.delete('Content-Length'); headers.delete('ETag'); headers.delete('Last-Modified');

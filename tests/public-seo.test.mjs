@@ -108,6 +108,12 @@ test('SEO public : HTML serveur, catalogue, sitemap et confidentialité', async 
         })),
         { ...lease, id: 203, title: 'Location hebdomadaire', priceByPeriod: 1, address: { city: 'Lille' } },
       ]);
+      if (mode === 'home') return Response.json([
+        { ...lease, id: 400, sponsored: false, title: 'Shampouineuse', categoryId: 8, address: { city: 'Noisy-le-Sec' } },
+        { ...lease, id: 401, sponsored: true, title: 'Annonce sponsorisée', address: { city: 'Paris' } },
+        ...Array.from({ length: 8 }, (_, index) => ({ ...lease, id: 410 + index, sponsored: false, title: `Déco ${index}`, categoryId: 5, address: { city: 'Leers' } })),
+        { ...lease, id: 420, sponsored: false, title: 'Enceinte', categoryId: 1, address: { city: 'Lille' } },
+      ]);
       if (mode === 'repeat' || mode === 'repeat-final') return Response.json(
         Array.from({ length: 100 }, (_, index) => ({ ...lease, id: index + 1 })),
         mode === 'repeat-final' ? { headers: { 'X-Total-Count': '200' } } : undefined,
@@ -238,6 +244,21 @@ test('SEO public : HTML serveur, catalogue, sitemap et confidentialité', async 
       assert.ok(listingContainer);
       assert.equal(attr(listingContainer, 'data-endpoint'), undefined);
       assert.match(html, /confirm-banner/);
+    });
+    await t.test('l’accueil montre Lille d’abord, variée, sans retirer les places sponsorisées', async () => {
+      mode = 'home';
+      try {
+        const { html } = await get('/');
+        const container = elements(parse(html)).find((node) => attr(node, 'id') === 'landing-live-listings');
+        const ids = elements(container).filter((node) => node.tagName === 'a').map((node) => Number(attr(node, 'href').split('-').at(-1)));
+        assert.deepEqual(ids, [401, 410, 411, 420, 412, 413, 414, 415]);
+      } finally { mode = 'published'; }
+    });
+    await t.test('la commission est affichée et la réservation web n’est plus niée', async () => {
+      const owners = await readFile('dist/louer-son-materiel/index.html', 'utf8');
+      const about = await readFile('dist/a-propos/index.html', 'utf8');
+      assert.match(owners, /5 % du loyer : 2 € minimum, sans jamais dépasser le loyer, et 60 € maximum/);
+      for (const page of [owners, about]) assert.doesNotMatch(page, /se finalisent dans l’application/);
     });
     await t.test('catégorie × ville et annuaire sont accessibles et canoniques', async () => {
       const { response, html } = await get('/location-sonorisation/lille');
