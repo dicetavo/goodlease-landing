@@ -111,10 +111,15 @@ export function categoryEditorial(category: RentalCategory, leases: PublicLease[
   const range = prices ? `Les loyers journaliers usuels vont de ${formatMoney(prices.min)} à ${formatMoney(prices.max)}, avec une médiane de ${formatMoney(prices.median)}.` : 'Les tarifs et leur période de facturation sont indiqués dans chaque annonce. Comparez le prix pour la durée dont vous avez besoin.';
   const description = `${leases.length} annonce${leases.length > 1 ? 's' : ''} ${category.subject} à louer${city ? ` à ${city} et alentours` : ' près de chez vous'}.${prices ? ` Loyers usuels de ${formatMoney(prices.min)} à ${formatMoney(prices.max)} par jour.` : ''} Comparez sur GoodLease.`;
   const intro = `${text?.examples || category.examples} : comparez ${leases.length} annonce${leases.length > 1 ? 's' : ''}${place}. Choisissez vos dates et vérifiez les accessoires inclus, le retrait et les disponibilités avec le loueur.`;
-  const questions = [...(text?.faq || [{ question: `Comment choisir votre location ${category.subject} ?`, answer: category.checks }]), ...commonRentalFaq];
+  const localFaq: Faq[] = category.slug === 'decoration' && city
+    ? [{ question: `Où louer de la décoration de mariage à ${city} ?`, answer: `Sur GoodLease, ${leases.length} annonce${leases.length > 1 ? 's' : ''} de décoration ${leases.length > 1 ? 'sont proposées' : 'est proposée'} à ${city} et alentours par des particuliers et des professionnels. Choisissez vos dates : la réservation est confirmée au paiement, avec le dépôt de garantie fixé par le loueur.` }]
+    : [];
+  const questions = [...(text?.faq || [{ question: `Comment choisir votre location ${category.subject} ?`, answer: category.checks }]), ...localFaq, ...commonRentalFaq];
   const related = category.slug === 'sonorisation'
     ? `<p class="mt-6"><a class="text-primary underline" href="/prix-location-sono">Comparer les prix d’une location de sono</a></p><p class="mt-3"><a class="text-primary underline" href="/location-eclairage">Besoin de lumière avec votre sono ?</a> · <a class="text-primary underline" href="/location-photo-video">Chercher un vidéoprojecteur</a></p>`
-    : `<p class="mt-6"><a class="text-primary underline" href="/organiser-une-soiree-d-entreprise">Préparer le matériel d’une soirée d’entreprise</a></p>`;
+    : category.slug === 'decoration'
+      ? `<p class="mt-6"><a class="text-primary underline" href="/location-materiel-mariage">Tout le matériel à louer pour un mariage</a> · <a class="text-primary underline" href="/location-mobilier">Tables, chaises et mobilier de réception</a></p>`
+      : `<p class="mt-6"><a class="text-primary underline" href="/organiser-une-soiree-d-entreprise">Préparer le matériel d’une soirée d’entreprise</a></p>`;
   return {
     heading: text ? `${text.h1}${place}` : `Location ${category.subject}${place}`,
     title: `${text?.title || `Location ${category.subject}`}${city ? ` à ${city}` : ''}${category.slug === 'decoration' ? '' : ` : ${leases.length} annonces`}`,

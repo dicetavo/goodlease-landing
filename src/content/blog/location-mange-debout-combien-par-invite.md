@@ -29,6 +29,8 @@ Comptez **un mange-debout pour 8 à 10 invités**. Autour d'une table haute stan
 
 Les mange-debout publiés sur GoodLease dans la métropole lilloise se louent **6 € par jour** pièce (décembre 2026). Pour 50 invités, 6 mange-debout reviennent donc à **36 € la journée**. Vérifiez si la housse est incluse.
 
+👉 [Voir le mobilier à louer à Lille](/location-mobilier/lille)
+
 ## Les bons choix
 
 - **Le diamètre** : 60 cm pour 4 personnes, 80 cm pour 6.

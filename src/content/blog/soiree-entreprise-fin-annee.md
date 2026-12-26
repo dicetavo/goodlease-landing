@@ -46,6 +46,8 @@ Le traditionnel bilan de l'année ou la vidéo des équipes demandent un **vidé
 
 Les loyers journaliers des micros, enceintes, lumières et vidéoprojecteurs proposés à Lille sont détaillés, à jour, sur notre page [Soirée d'entreprise : le matériel à prévoir](/organiser-une-soiree-d-entreprise). Pour la sono seule, voir aussi [les prix de location d'une sono](/prix-location-sono).
 
+👉 À Lille : [la sono](/location-sonorisation/lille), [les jeux de lumière](/location-eclairage/lille) et [le mobilier](/location-mobilier/lille) à louer.
+
 ## Louer plutôt qu'acheter
 
 Une soirée par an ne justifie pas d'acheter une sono, des projecteurs et des mange-debout. Sur GoodLease, vous trouvez ce matériel auprès de particuliers et de professionnels de votre ville, à la journée :

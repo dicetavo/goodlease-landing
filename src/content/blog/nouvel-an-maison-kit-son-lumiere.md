@@ -23,6 +23,8 @@ Pour un Nouvel An à la maison, inutile de transformer le salon en boîte de nui
 
 **Total : 115 € la journée**, pour une soirée qui change complètement d'ambiance. Prix d'annonces publiées sur GoodLease dans la métropole lilloise (décembre 2026).
 
+👉 À Lille : [les enceintes](/location-sonorisation/lille) et [les jeux de lumière](/location-eclairage/lille) à louer.
+
 ## Bien placer la lumière
 
 - **Éclairez les murs, pas les gens.** Deux projecteurs LED posés au sol, dirigés vers le plafond ou un mur clair, colorent toute la pièce.

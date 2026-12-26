@@ -35,6 +35,8 @@ Annonces publiées sur GoodLease dans la métropole lilloise (décembre 2026) :
 | Système complet avec caisson | Bose L1 Pro32 + Sub2 (paire) | **180 €** |
 | Micro sans fil | Double micro Shure GLXD4 | **45 €** |
 
+👉 [Voir les enceintes à louer à Lille](/location-sonorisation/lille)
+
 ## Trois erreurs fréquentes
 
 1. **Mettre le son trop fort sur une seule petite enceinte.** Elle sature, le son devient agressif. Deux enceintes à mi-volume sonnent mieux qu'une à fond.

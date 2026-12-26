@@ -1,9 +1,9 @@
 ---
-title: "Réveillon : quel matériel son et lumière louer ?"
-description: "Sono, jeux de lumière, machine à fumée : le matériel à louer pour un réveillon réussi, selon le nombre d'invités, avec des prix réels à Lille."
+title: "Location matériel réveillon : le son et la lumière à louer"
+description: "Location de matériel pour le réveillon à Lille : sono, jeux de lumière, machine à fumée, selon le nombre d'invités, avec des prix réels relevés en décembre 2026."
 date: 2026-12-04T06:00:00+01:00
 category: "Éclairage"
-keyword: "location matériel soirée"
+keyword: "location matériel réveillon"
 cta:
   label: "Voir les jeux de lumière à Lille"
   href: "/location-eclairage/lille"
@@ -36,6 +36,8 @@ Prix d'annonces publiées sur GoodLease dans la métropole lilloise (décembre 2
 - **Machine à neige** : **30 € / jour**.
 
 Avant de louer un effet, vérifiez que le lieu l'accepte. Une machine à fumée peut déclencher un détecteur de fumée.
+
+👉 À Lille : [les sonos](/location-sonorisation/lille) et [les jeux de lumière](/location-eclairage/lille) à louer pour le réveillon.
 
 ## Trois budgets types
 

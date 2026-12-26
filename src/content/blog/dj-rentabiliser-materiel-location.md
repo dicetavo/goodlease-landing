@@ -1,6 +1,6 @@
 ---
-title: "DJ : rentabiliser son matériel en le mettant en location"
-description: "Platine, contrôleur, enceintes, lumières : comment un DJ peut louer son matériel entre deux prestations, à quel prix, et louer celui des autres pour les grosses dates."
+title: "Location matériel DJ à Lille : louer ou rentabiliser le vôtre"
+description: "Location de matériel DJ à Lille : platine, contrôleur, enceintes, lumières. Les prix observés, et comment rentabiliser votre setup entre deux prestations."
 date: 2026-12-08T06:00:00+01:00
 category: "Sonorisation"
 keyword: "location matériel dj"
@@ -51,6 +51,8 @@ La commission de GoodLease est de 5 % du loyer pour le loueur, avec un minimum d
 ## L'autre sens : louer ce qui vous manque
 
 Une grosse date demande parfois plus que votre setup : un caisson supplémentaire, un deuxième micro sans fil, un laser ou une machine à fumée lourde pour l'entrée des mariés. Plutôt que d'acheter du matériel qui servira trois fois par an, louez-le à un autre DJ ou à un prestataire près de chez vous.
+
+👉 [Voir le matériel DJ et sono à louer à Lille](/location-sonorisation/lille)
 
 ## Questions fréquentes
 

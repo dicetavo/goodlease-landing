@@ -44,6 +44,8 @@ Un anniversaire surprise réussi tient à trois choses : un secret bien gardé, 
 
 Prix d'annonces publiées sur GoodLease dans la métropole lilloise (décembre 2026). Le dépôt de garantie est une empreinte bancaire, pas un débit.
 
+👉 À Lille : [la sono](/location-sonorisation/lille), [la lumière](/location-eclairage/lille) et [la décoration](/location-decoration/lille) à louer.
+
 ## Le moment de la surprise
 
 1. Lumières éteintes, musique coupée.

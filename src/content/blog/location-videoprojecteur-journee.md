@@ -33,6 +33,8 @@ Annonces publiées sur GoodLease dans la métropole lilloise (décembre 2026) :
 
 Un ensemble vidéoprojecteur + écran revient donc à **60 € la journée**. Ajoutez une enceinte portable (à partir de 50 € / jour) si la salle n'a pas de son.
 
+👉 [Voir les vidéoprojecteurs à louer à Lille](/location-photo-video/lille)
+
 ## La checklist avant de réserver
 
 1. **Les câbles** : HDMI de bonne longueur, adaptateur pour votre ordinateur (USB-C, Mini DisplayPort).

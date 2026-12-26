@@ -35,6 +35,8 @@ Quand l'annonce prévoit un dépôt de garantie, c'est une **empreinte bancaire,
 
 À la remise, vérifiez avec le loueur l'état et les accessoires, photos à l'appui. Faites un essai rapide (une enceinte s'allume, un projecteur s'allume). Au retour, même vérification.
 
+👉 [Voir le matériel à louer à Lille](/location-materiel/lille)
+
 ## Côté propriétaire : mettre votre matériel en location
 
 ### 1. Publier l'annonce

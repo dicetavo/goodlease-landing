@@ -45,6 +45,8 @@ Tous les loyers à jour, par type de matériel, sont sur notre page [Prix locati
 3. **Le retrait ou la livraison** : horaires, installation éventuelle.
 4. **Un test à la remise**, avec le loueur, pour vérifier l'état et les accessoires.
 
+👉 [Voir les sonos à louer à Lille](/location-sonorisation/lille)
+
 ## Côté propriétaire : rentabiliser votre sono
 
 Votre sono sort quelques week-ends par an ? Entre deux dates, elle peut servir à d'autres.
