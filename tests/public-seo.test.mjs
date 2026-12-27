@@ -108,6 +108,10 @@ test('SEO public : HTML serveur, catalogue, sitemap et confidentialité', async 
         })),
         { ...lease, id: 203, title: 'Location hebdomadaire', priceByPeriod: 1, address: { city: 'Lille' } },
       ]);
+      if (mode === 'home-boosts') return Response.json(Array.from({ length: 28 }, (_, index) => {
+        const sponsored = [0, 2, 4, 8, 12, 16, 20, 24].includes(index);
+        return { ...lease, id: 500 + index, sponsored, address: { city: sponsored || index < 8 ? 'Paris' : 'Lille' } };
+      }));
       if (mode === 'home') return Response.json([
         { ...lease, id: 400, sponsored: false, title: 'Shampouineuse', categoryId: 8, address: { city: 'Noisy-le-Sec' } },
         { ...lease, id: 401, sponsored: true, title: 'Annonce sponsorisée', address: { city: 'Paris' } },
@@ -251,7 +255,16 @@ test('SEO public : HTML serveur, catalogue, sitemap et confidentialité', async 
         const { html } = await get('/');
         const container = elements(parse(html)).find((node) => attr(node, 'id') === 'landing-live-listings');
         const ids = elements(container).filter((node) => node.tagName === 'a').map((node) => Number(attr(node, 'href').split('-').at(-1)));
-        assert.deepEqual(ids, [401, 410, 411, 420, 412, 413, 414, 415]);
+        assert.deepEqual(ids, [410, 401, 411, 420, 412, 413, 414, 415]);
+      } finally { mode = 'published'; }
+    });
+    await t.test('les boosts au-delà des huit premières places ne remplacent pas les annonces locales', async () => {
+      mode = 'home-boosts';
+      try {
+        const { html } = await get('/');
+        const container = elements(parse(html)).find((node) => attr(node, 'id') === 'landing-live-listings');
+        const ids = elements(container).filter((node) => node.tagName === 'a').map((node) => Number(attr(node, 'href').split('-').at(-1)));
+        assert.deepEqual(ids, [500, 509, 502, 510, 504, 511, 513, 514]);
       } finally { mode = 'published'; }
     });
     await t.test('la commission est affichée et la réservation web n’est plus niée', async () => {
