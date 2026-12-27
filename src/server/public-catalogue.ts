@@ -96,6 +96,28 @@ export function catalogueGroups(leases: PublicLease[]) {
   return [...groups.values()].sort((a, b) => a.path.localeCompare(b.path));
 }
 
+/**
+ * Conserver les emplacements sponsorisés de la première sélection de l’API.
+ * Pour les autres places, montrer d’abord deux annonces par catégorie de la métropole,
+ * puis les autres annonces locales et enfin les autres villes.
+ */
+export function homeSelection(leases: PublicLease[], size = 8): PublicLease[] {
+  const perCategory = new Map<string, number>();
+  const varied: PublicLease[] = [];
+  const metro: PublicLease[] = []; const others: PublicLease[] = [];
+  for (const lease of leases) {
+    if (lease.sponsored === true) continue;
+    if (!inArea(lease, 'lille')) { others.push(lease); continue; }
+    const category = categoryFor(lease)?.slug ?? '';
+    const count = perCategory.get(category) ?? 0;
+    perCategory.set(category, count + 1);
+    (count < 2 ? varied : metro).push(lease);
+  }
+  const organic = [...varied, ...metro, ...others];
+  let next = 0;
+  return leases.slice(0, size).map((lease) => lease.sponsored === true ? lease : organic[next++]);
+}
+
 /** Keep the existing Lille URL as the metropolitan reception page. */
 export function canonicalCategoryCity(leases: PublicLease[], category: RentalCategory, city: string) {
   if (category.slug !== 'decoration' || city === 'lille') return city;
